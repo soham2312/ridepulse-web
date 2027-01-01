@@ -7,6 +7,7 @@ import {
   Eye,
   Flame,
   LogIn,
+  Plus,
   Route,
   Settings2,
   Sparkles,
@@ -26,9 +27,15 @@ export interface HomeHeroProps {
   rider: RiderProfile | null;
   counts: TripTelemetryCounts;
   isLoading?: boolean;
+  onOpenPostRide?: () => void;
 }
 
-export function HomeHero({ rider, counts, isLoading = false }: HomeHeroProps) {
+export function HomeHero({
+  rider,
+  counts,
+  isLoading = false,
+  onOpenPostRide,
+}: HomeHeroProps) {
   return (
     <section className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-gradient-to-br from-[#131724] via-[#0e111a] to-[#080a10] p-6 shadow-2xl sm:p-9">
       <div className="pointer-events-none absolute -top-28 -right-20 h-80 w-80 rounded-full bg-orange-500/15 blur-3xl" />
@@ -62,13 +69,23 @@ export function HomeHero({ rider, counts, isLoading = false }: HomeHeroProps) {
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {rider ? (
-              <Link
-                href="/profile"
-                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-orange-500/20 transition hover:brightness-110"
-              >
-                <Settings2 className="h-4 w-4" />
-                <span>Edit Profile &amp; Avatar</span>
-              </Link>
+              <>
+                <button
+                  type="button"
+                  onClick={onOpenPostRide}
+                  className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-orange-500/20 transition hover:brightness-110"
+                >
+                  <Plus className="h-4 w-4 stroke-[2.5]" />
+                  <span>Post a Trip</span>
+                </button>
+                <Link
+                  href="/profile"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.09]"
+                >
+                  <Settings2 className="h-4 w-4" />
+                  <span>Edit Profile &amp; Avatar</span>
+                </Link>
+              </>
             ) : (
               <>
                 <Link

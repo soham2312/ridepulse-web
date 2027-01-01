@@ -1,5 +1,10 @@
 import { baseApi } from "@/api/client";
-import type { ListRidesParams, RideSummary } from "@/types/ride";
+import type {
+  CreateRidePayload,
+  ListRidesParams,
+  RideDetailResponse,
+  RideSummary,
+} from "@/types/ride";
 
 export const ridesApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -15,8 +20,76 @@ export const ridesApi = baseApi.injectEndpoints({
       },
       providesTags: ["Rides"],
     }),
+    getRideDetail: build.query<RideDetailResponse, number>({
+      query: (rideId) => `/api/rides/${rideId}`,
+      providesTags: (_res, _err, rideId) => [{ type: "Rides", id: rideId }],
+    }),
+    createRide: build.mutation<RideDetailResponse, CreateRidePayload>({
+      query: (body) => ({
+        url: "/api/rides",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Rides"],
+    }),
+    joinRide: build.mutation<RideDetailResponse, number>({
+      query: (rideId) => ({
+        url: `/api/rides/${rideId}/join`,
+        method: "POST",
+      }),
+      async onQueryStarted(rideId, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            ridesApi.util.upsertQueryData("getRideDetail", rideId, data)
+          );
+          dispatch(
+            ridesApi.util.updateQueryData("getRides", { status: "all" }, (draft) => {
+              const target = draft.find((r) => r.id === rideId);
+              if (target) {
+                target.participantCount = data.ride.participantCount;
+                target.joinedByMe = data.ride.joinedByMe;
+              }
+            })
+          );
+        } catch {
+          // Error handled by caller
+        }
+      },
+    }),
+    leaveRide: build.mutation<RideDetailResponse, number>({
+      query: (rideId) => ({
+        url: `/api/rides/${rideId}/join`,
+        method: "DELETE",
+      }),
+      async onQueryStarted(rideId, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            ridesApi.util.upsertQueryData("getRideDetail", rideId, data)
+          );
+          dispatch(
+            ridesApi.util.updateQueryData("getRides", { status: "all" }, (draft) => {
+              const target = draft.find((r) => r.id === rideId);
+              if (target) {
+                target.participantCount = data.ride.participantCount;
+                target.joinedByMe = data.ride.joinedByMe;
+              }
+            })
+          );
+        } catch {
+          // Error handled by caller
+        }
+      },
+    }),
   }),
   overrideExisting: false,
 });
 
-export const { useGetRidesQuery } = ridesApi;
+export const {
+  useGetRidesQuery,
+  useGetRideDetailQuery,
+  useCreateRideMutation,
+  useJoinRideMutation,
+  useLeaveRideMutation,
+} = ridesApi;
