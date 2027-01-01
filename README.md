@@ -4,7 +4,7 @@ Next.js (App Router) + TypeScript + Tailwind CSS frontend for **RidePulse**.
 
 ## Local Setup
 
-1. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_API_URL` (your Spring Boot backend URL) and Supabase keys.
+1. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_API_URL` (your Spring Boot backend URL).
 2. Install dependencies and run:
    ```bash
    npm install
@@ -14,4 +14,4 @@ Next.js (App Router) + TypeScript + Tailwind CSS frontend for **RidePulse**.
 
 ## Deployment
 
-Deploy directly to **Vercel** and configure `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel Project Settings → Environment Variables.
+Deploy directly to **Vercel** and configure `NEXT_PUBLIC_API_URL` in Vercel Project Settings → Environment Variables. All database access goes through `ridepulse-api`.
