@@ -2,10 +2,14 @@
 
 import { Compass } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuthSession } from "@/hooks/useAuthSession";
 
 export function Footer() {
+  const pathname = usePathname();
   const { rider, isLoadingRider } = useAuthSession();
+  const showAuthLinks =
+    !isLoadingRider && !rider && pathname !== "/auth/callback";
 
   return (
     <footer className="mt-16 border-t border-white/[0.07] bg-[#07080c]/90">
@@ -22,7 +26,7 @@ export function Footer() {
           <Link href="/" className="transition hover:text-slate-200">
             Explore Trips
           </Link>
-          {!isLoadingRider && !rider ? (
+          {showAuthLinks ? (
             <>
               <Link href="/login" className="transition hover:text-slate-200">
                 Rider Login
