@@ -1,7 +1,12 @@
+"use client";
+
 import { Compass } from "lucide-react";
 import Link from "next/link";
+import { useAuthSession } from "@/hooks/useAuthSession";
 
 export function Footer() {
+  const { rider, isLoadingRider } = useAuthSession();
+
   return (
     <footer className="mt-16 border-t border-white/[0.07] bg-[#07080c]/90">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-slate-500 sm:flex-row sm:px-6">
@@ -17,12 +22,16 @@ export function Footer() {
           <Link href="/" className="transition hover:text-slate-200">
             Explore Trips
           </Link>
-          <Link href="/login" className="transition hover:text-slate-200">
-            Rider Login
-          </Link>
-          <Link href="/signup" className="transition hover:text-slate-200">
-            Create Account
-          </Link>
+          {!isLoadingRider && !rider ? (
+            <>
+              <Link href="/login" className="transition hover:text-slate-200">
+                Rider Login
+              </Link>
+              <Link href="/signup" className="transition hover:text-slate-200">
+                Create Account
+              </Link>
+            </>
+          ) : null}
         </div>
       </div>
     </footer>
