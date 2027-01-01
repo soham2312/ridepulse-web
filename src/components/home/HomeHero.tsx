@@ -25,9 +25,10 @@ export interface TripTelemetryCounts {
 export interface HomeHeroProps {
   rider: RiderProfile | null;
   counts: TripTelemetryCounts;
+  isLoading?: boolean;
 }
 
-export function HomeHero({ rider, counts }: HomeHeroProps) {
+export function HomeHero({ rider, counts, isLoading = false }: HomeHeroProps) {
   return (
     <section className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-gradient-to-br from-[#131724] via-[#0e111a] to-[#080a10] p-6 shadow-2xl sm:p-9">
       <div className="pointer-events-none absolute -top-28 -right-20 h-80 w-80 rounded-full bg-orange-500/15 blur-3xl" />
@@ -97,7 +98,11 @@ export function HomeHero({ rider, counts }: HomeHeroProps) {
               <span>Ongoing</span>
             </div>
             <div className="mt-1.5 font-mono text-2xl font-bold text-white">
-              {counts.ongoing}
+              {isLoading ? (
+                <span className="inline-block h-7 w-10 animate-pulse rounded-lg bg-white/10" />
+              ) : (
+                counts.ongoing
+              )}
             </div>
             <div className="text-[11px] text-slate-400">Live on road</div>
           </div>
@@ -108,7 +113,11 @@ export function HomeHero({ rider, counts }: HomeHeroProps) {
               <span>Upcoming</span>
             </div>
             <div className="mt-1.5 font-mono text-2xl font-bold text-white">
-              {counts.upcoming}
+              {isLoading ? (
+                <span className="inline-block h-7 w-10 animate-pulse rounded-lg bg-white/10" />
+              ) : (
+                counts.upcoming
+              )}
             </div>
             <div className="text-[11px] text-slate-400">Open routes</div>
           </div>
@@ -119,7 +128,11 @@ export function HomeHero({ rider, counts }: HomeHeroProps) {
               <span>Completed</span>
             </div>
             <div className="mt-1.5 font-mono text-2xl font-bold text-white">
-              {counts.completed}
+              {isLoading ? (
+                <span className="inline-block h-7 w-10 animate-pulse rounded-lg bg-white/10" />
+              ) : (
+                counts.completed
+              )}
             </div>
             <div className="text-[11px] text-slate-400">Logged trips</div>
           </div>
@@ -134,7 +147,11 @@ export function HomeHero({ rider, counts }: HomeHeroProps) {
               <span>Total KMs</span>
             </div>
             <div className="mt-1.5 font-mono text-2xl font-bold text-white">
-              {counts.totalKm.toLocaleString()}
+              {isLoading ? (
+                <span className="inline-block h-7 w-16 animate-pulse rounded-lg bg-white/10" />
+              ) : (
+                counts.totalKm.toLocaleString()
+              )}
             </div>
             <div className="text-[11px] text-slate-400">Mapped tarmac</div>
           </div>

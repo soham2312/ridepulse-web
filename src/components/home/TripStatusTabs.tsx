@@ -5,6 +5,7 @@ import type { TripFilterTab } from "@/types/ride";
 
 export interface TripStatusTabsProps {
   activeTab: TripFilterTab;
+  isLoading?: boolean;
   counts: {
     all: number;
     active: number;
@@ -16,6 +17,7 @@ export interface TripStatusTabsProps {
 
 export function TripStatusTabs({
   activeTab,
+  isLoading = false,
   counts,
   onChange,
 }: TripStatusTabsProps) {
@@ -47,7 +49,7 @@ export function TripStatusTabs({
     <div
       role="tablist"
       aria-label="Filter trips by status"
-      className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/[0.08] bg-[#0e1017] p-1.5"
+      className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/[0.08] bg-[#0e1017] p-1.5 sm:flex-nowrap"
     >
       {tabs.map(({ id, label, count, liveDot, Icon }) => {
         const isActive = activeTab === id;
@@ -58,7 +60,7 @@ export function TripStatusTabs({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(id)}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition sm:flex-initial sm:text-sm ${
+            className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition sm:flex-initial sm:px-3.5 sm:text-sm ${
               isActive
                 ? "bg-gradient-to-r from-orange-500 to-amber-500 text-zinc-950 shadow-md shadow-orange-500/20"
                 : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
@@ -78,7 +80,7 @@ export function TripStatusTabs({
                 />
               </span>
             ) : (
-              <Icon className="h-4 w-4" />
+              <Icon className="h-3.5 w-3.5 shrink-0" />
             )}
 
             <span>{label}</span>
@@ -90,7 +92,7 @@ export function TripStatusTabs({
                   : "bg-white/[0.07] text-slate-300"
               }`}
             >
-              {count}
+              {isLoading ? "…" : count}
             </span>
           </button>
         );
