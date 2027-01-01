@@ -63,8 +63,7 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
 
   const ride = data?.ride;
   const isHost = Boolean(rider && ride && rider.id === ride.creatorId);
-  const canJoinOrLeave =
-    ride && (ride.status === "planned" || ride.status === "active");
+  const canJoinOrLeave = ride && ride.status === "planned";
 
   return (
     <div
@@ -230,17 +229,19 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
 
             {/* Footer Join / Leave Action */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-              {!rider ? (
+              {!canJoinOrLeave ? (
+                <span className="text-xs text-slate-400">
+                  {ride.status === "active"
+                    ? "This trip is currently underway — joining is closed."
+                    : "This trip has already been completed."}
+                </span>
+              ) : !rider ? (
                 <Link
                   href="/login"
                   className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-orange-400"
                 >
                   Log In with Google to Join Trip
                 </Link>
-              ) : !canJoinOrLeave ? (
-                <span className="text-xs text-slate-400">
-                  This trip has already been completed.
-                </span>
               ) : isHost ? (
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
                   <CheckCircle2 className="h-4 w-4" />

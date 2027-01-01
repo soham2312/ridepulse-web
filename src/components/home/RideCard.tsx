@@ -167,7 +167,7 @@ export function RideCard({
             onClick={() => onOpenDetail(ride.id)}
             className="rounded-xl border border-white/12 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-orange-400/50 hover:bg-white/[0.1]"
           >
-            {ride.status === "planned" || ride.status === "active"
+            {ride.status === "planned"
               ? ride.joinedByMe
                 ? "View Stops & Roster"
                 : "View & Join"
