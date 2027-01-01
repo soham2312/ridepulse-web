@@ -14,7 +14,12 @@ import type { TripFilterTab } from "@/types/ride";
 export default function HomePage() {
   const { rider } = useAuthSession();
   const { data: catalogData } = useGetPreferencesCatalogQuery();
-  const { data: allRides = [], isLoading: isLoadingRides } = useGetRidesQuery({
+  const {
+    data: allRides = [],
+    isLoading: isLoadingRides,
+    isError: isRidesError,
+    refetch: refetchRides,
+  } = useGetRidesQuery({
     status: "all",
   });
 
@@ -106,6 +111,7 @@ export default function HomePage() {
     <main className="mx-auto max-w-6xl space-y-7 px-4 py-8 sm:px-6 sm:py-10">
       <HomeHero
         rider={rider}
+        isLoading={isLoadingRides}
         counts={{
           ongoing: telemetry.ongoing,
           upcoming: telemetry.upcoming,
@@ -115,7 +121,7 @@ export default function HomePage() {
       />
 
       <div className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
               Pack Trips &amp; Expeditions
@@ -127,6 +133,7 @@ export default function HomePage() {
 
           <TripStatusTabs
             activeTab={activeTab}
+            isLoading={isLoadingRides}
             counts={{
               all: telemetry.all,
               active: telemetry.ongoing,
@@ -159,6 +166,24 @@ export default function HomePage() {
               className="h-56 animate-pulse rounded-3xl border border-white/[0.06] bg-[#0f1118]"
             />
           ))}
+        </div>
+      ) : isRidesError ? (
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-rose-500/30 bg-rose-500/10 px-6 py-12 text-center">
+          <Compass className="h-10 w-10 text-rose-400" />
+          <h3 className="mt-3 font-display text-lg font-bold text-white">
+            Could not load trips from the backend
+          </h3>
+          <p className="mt-1 max-w-md text-xs text-slate-300 sm:text-sm">
+            The backend may still be waking up on Render. Click retry to fetch ongoing,
+            upcoming, and completed trips.
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetchRides()}
+            className="mt-5 rounded-2xl bg-orange-500 px-5 py-2 text-xs font-bold text-zinc-950 transition hover:bg-orange-400"
+          >
+            Retry Loading Trips
+          </button>
         </div>
       ) : filteredRides.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-3xl border border-white/[0.08] bg-[#0f1118]/90 px-6 py-14 text-center">
