@@ -50,7 +50,7 @@ export default function ProfilePage() {
   const [displayName, setDisplayName] = useState<string>("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [bikeModel, setBikeModel] = useState<string>("");
-  const [selectedOptionIds, setSelectedOptionIds] = useState<Set<string>>(
+  const [selectedOptionIds, setSelectedOptionIds] = useState<Set<number>>(
     () => new Set()
   );
   const [customInputs, setCustomInputs] = useState<Record<string, string>>({});

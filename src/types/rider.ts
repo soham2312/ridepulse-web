@@ -1,13 +1,13 @@
 export interface RiderPreference {
   categoryCode: string;
   categoryName: string;
-  optionId: string;
+  optionId: number;
   optionCode: string;
   optionName: string;
 }
 
 export interface RiderSummary {
-  id: string;
+  id: number;
   username: string;
   displayName: string | null;
   avatarUrl: string | null;

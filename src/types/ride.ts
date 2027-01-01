@@ -3,7 +3,7 @@ export type RideStatus = "planned" | "active" | "completed" | "cancelled";
 export type TripFilterTab = "all" | "active" | "planned" | "completed";
 
 export interface RideSummary {
-  id: string;
+  id: number;
   title: string;
   description: string | null;
   routeSummary: string | null;

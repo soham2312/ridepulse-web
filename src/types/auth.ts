@@ -33,7 +33,7 @@ export interface CompleteSignupPayload {
   displayName: string;
   avatarUrl: string | null;
   bikeModel: string;
-  optionIds: string[];
+  optionIds: number[];
 }
 
 export interface AuthSessionResponse {

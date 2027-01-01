@@ -61,7 +61,7 @@ test("all 5 App Router pages and AvatarPicker exist", () => {
   }
 });
 
-test("domain TypeScript type files exist per feature area", () => {
+test("domain TypeScript type files exist per feature area and use sequential numeric IDs", () => {
   const requiredTypeFiles = [
     "src/types/api.ts",
     "src/types/auth.ts",
@@ -74,4 +74,8 @@ test("domain TypeScript type files exist per feature area", () => {
   for (const file of requiredTypeFiles) {
     assert.equal(existsSync(file), true, `${file} should exist`);
   }
+
+  assert.match(readFileSync("src/types/rider.ts", "utf8"), /id:\s*number;/);
+  assert.match(readFileSync("src/types/preference.ts", "utf8"), /id:\s*number;/);
+  assert.match(readFileSync("src/types/ride.ts", "utf8"), /id:\s*number;/);
 });

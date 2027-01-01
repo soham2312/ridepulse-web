@@ -35,7 +35,7 @@ export default function OnboardingPage() {
   const [displayName, setDisplayName] = useState<string>("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [bikeModel, setBikeModel] = useState<string>("");
-  const [selectedOptionIds, setSelectedOptionIds] = useState<Set<string>>(
+  const [selectedOptionIds, setSelectedOptionIds] = useState<Set<number>>(
     () => new Set()
   );
 
@@ -60,7 +60,7 @@ export default function OnboardingPage() {
 
   const usernameCheck = useDebouncedUsernameCheck(username);
 
-  const toggleOption = (optionId: string) => {
+  const toggleOption = (optionId: number) => {
     setSelectedOptionIds((prev) => {
       const next = new Set(prev);
       if (next.has(optionId)) next.delete(optionId);
