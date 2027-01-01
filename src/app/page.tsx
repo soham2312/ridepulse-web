@@ -1,104 +1,129 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { GoogleSignInCard } from "@/components/auth/GoogleSignInCard";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { PreferenceCatalogSection } from "@/components/preferences/PreferenceCatalogSection";
+import { RiderProfileCard } from "@/components/rider/RiderProfileCard";
+import { CompletedRidesSection } from "@/components/rides/CompletedRidesSection";
+import { AlertBanner } from "@/components/ui/AlertBanner";
+import { useBackendHealth } from "@/hooks/useBackendHealth";
+import { useRideCatalog } from "@/hooks/useRideCatalog";
+import { useRiderSession } from "@/hooks/useRiderSession";
+import type { RiderProfile, UpdateRiderPayload } from "@/types/rider";
 
-interface HealthResponse {
-  status: string;
-  service: string;
-  database: string;
-  timestamp: string;
-  dbError?: string;
+function toDraft(rider: RiderProfile | null): UpdateRiderPayload {
+  return {
+    username: rider?.username ?? "",
+    displayName: rider?.displayName ?? "",
+    bikeModel: rider?.bikeModel ?? "",
+  };
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-
 export default function HomePage() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { health, isChecking, error: healthError, refreshHealth } = useBackendHealth();
+  const {
+    categories,
+    rides,
+    activeFilterCode,
+    isLoadingCatalog,
+    isLoadingRides,
+    catalogError,
+    toggleFilter,
+    clearFilter,
+    reloadCatalog,
+  } = useRideCatalog();
+  const {
+    rider,
+    selectedOptionIds,
+    isRestoringSession,
+    isSaving,
+    notice,
+    dismissNotice,
+    signInWithGoogleCredential,
+    togglePreferenceOption,
+    saveProfileAndPreferences,
+    addCustomOption,
+    signOut,
+  } = useRiderSession();
 
-  const checkHealth = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(`${API_URL}/api/health`, { cache: "no-store" });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data: HealthResponse = await res.json();
-      setHealth(data);
-    } catch (err) {
-      setHealth(null);
-      setError(err instanceof Error ? err.message : "Failed to reach backend");
-    } finally {
-      setLoading(false);
-    }
+  // Sync draft form inputs cleanly whenever the loaded rider record changes (no useEffect needed)
+  const riderSyncKey = rider
+    ? `${rider.id}:${rider.username}:${rider.displayName ?? ""}:${rider.bikeModel ?? ""}`
+    : "guest";
+  const [lastSyncKey, setLastSyncKey] = useState<string>(riderSyncKey);
+  const [profileDraft, setProfileDraft] = useState<UpdateRiderPayload>(() =>
+    toDraft(rider)
+  );
+
+  if (lastSyncKey !== riderSyncKey) {
+    setLastSyncKey(riderSyncKey);
+    setProfileDraft(toDraft(rider));
+  }
+
+  const handleSaveAll = () => {
+    void saveProfileAndPreferences(profileDraft);
   };
 
-  useEffect(() => {
-    checkHealth();
-  }, []);
-
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-6 py-16">
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 shadow-xl">
-        <span className="inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-          RidePulse • First Cut Setup
-        </span>
+    <main className="mx-auto max-w-5xl space-y-7 px-4 py-10 sm:px-6 sm:py-14">
+      <AppHeader
+        health={health}
+        isChecking={isChecking}
+        error={healthError}
+        onRefresh={() => void refreshHealth()}
+      />
 
-        <h1 className="mt-4 text-3xl font-bold tracking-tight text-white">
-          RidePulse Web + Spring Boot API
-        </h1>
-        <p className="mt-2 text-sm text-zinc-400">
-          Connected to backend at <code className="text-zinc-200">{API_URL}</code>
-        </p>
+      {notice ? (
+        <AlertBanner
+          kind={notice.kind}
+          message={notice.message}
+          onDismiss={dismissNotice}
+        />
+      ) : null}
 
-        <div className="mt-6 rounded-xl border border-zinc-800 bg-zinc-950 p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-zinc-200">Backend Health Check</h2>
-            <button
-              onClick={checkHealth}
-              className="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
-            >
-              Refresh
-            </button>
-          </div>
+      {catalogError ? (
+        <AlertBanner kind="error" message={catalogError} />
+      ) : null}
 
-          {loading ? (
-            <p className="mt-3 text-sm text-zinc-400">Checking Spring Boot API...</p>
-          ) : error ? (
-            <p className="mt-3 text-sm text-rose-400">
-              Backend unreachable ({error}). Make sure <code>ridepulse-api</code> is running and{" "}
-              <code>NEXT_PUBLIC_API_URL</code> is set.
-            </p>
-          ) : health ? (
-            <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <dt className="text-zinc-500">Service</dt>
-                <dd className="font-medium text-zinc-100">{health.service}</dd>
-              </div>
-              <div>
-                <dt className="text-zinc-500">API Status</dt>
-                <dd className="font-medium text-emerald-400">{health.status}</dd>
-              </div>
-              <div>
-                <dt className="text-zinc-500">Supabase DB</dt>
-                <dd
-                  className={`font-medium ${
-                    health.database === "connected" ? "text-emerald-400" : "text-amber-400"
-                  }`}
-                >
-                  {health.database}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-zinc-500">Checked At</dt>
-                <dd className="font-mono text-xs text-zinc-300">{health.timestamp}</dd>
-              </div>
-            </dl>
-          ) : null}
-        </div>
-      </div>
+      {rider ? (
+        <RiderProfileCard
+          rider={rider}
+          draft={profileDraft}
+          isSaving={isSaving}
+          onDraftChange={setProfileDraft}
+          onSave={handleSaveAll}
+          onSignOut={signOut}
+        />
+      ) : (
+        <GoogleSignInCard
+          isRestoringSession={isRestoringSession}
+          onCredential={(credential) => void signInWithGoogleCredential(credential)}
+        />
+      )}
+
+      <PreferenceCatalogSection
+        categories={categories}
+        isLoading={isLoadingCatalog}
+        isSignedIn={Boolean(rider)}
+        isSaving={isSaving}
+        selectedOptionIds={selectedOptionIds}
+        activeFilterCode={activeFilterCode}
+        onToggleRiderOption={togglePreferenceOption}
+        onToggleRideFilter={(code) => void toggleFilter(code)}
+        onSavePreferences={handleSaveAll}
+        onAddCustomOption={(categoryCode, optionName) =>
+          addCustomOption(categoryCode, optionName, reloadCatalog)
+        }
+      />
+
+      <CompletedRidesSection
+        rides={rides}
+        isLoading={isLoadingRides}
+        activeFilterCode={activeFilterCode}
+        onSelectTagFilter={(code) => void toggleFilter(code)}
+        onClearFilter={() => void clearFilter()}
+      />
     </main>
   );
 }
