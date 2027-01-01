@@ -1,49 +1,24 @@
 "use client";
 
 import { AlertTriangle, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ENV } from "@/config/env";
-import type { GoogleAuthRequest } from "@/types/auth";
+import {
+  buildGoogleOAuthRedirectUrl,
+  type AuthIntentMode,
+} from "@/lib/googleOAuth";
 
 export interface GoogleAuthButtonProps {
-  mode: "login" | "signup";
-  isLoading: boolean;
-  onSuccess: (tokens: GoogleAuthRequest) => void;
-  onError?: (message: string) => void;
+  mode: AuthIntentMode;
+  isLoading?: boolean;
 }
 
 export function GoogleAuthButton({
   mode,
-  isLoading,
-  onSuccess,
-  onError,
+  isLoading = false,
 }: GoogleAuthButtonProps) {
-  const [isScriptReady, setIsScriptReady] = useState<boolean>(false);
+  const [isRedirecting, setIsRedirecting] = useState<boolean>(false);
   const [localError, setLocalError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.google?.accounts?.oauth2) {
-      setIsScriptReady(true);
-      return;
-    }
-
-    let attempts = 0;
-    const timer = window.setInterval(() => {
-      attempts += 1;
-      if (window.google?.accounts?.oauth2) {
-        setIsScriptReady(true);
-        window.clearInterval(timer);
-      } else if (attempts >= 40) {
-        window.clearInterval(timer);
-        setLocalError(
-          "Google Sign-In script could not load. Check ad-blockers or network settings and refresh."
-        );
-      }
-    }, 200);
-
-    return () => window.clearInterval(timer);
-  }, []);
 
   if (!ENV.GOOGLE_CLIENT_ID) {
     return (
@@ -78,53 +53,19 @@ export function GoogleAuthButton({
 
   const handleClick = () => {
     setLocalError(null);
-
-    if (!window.google?.accounts?.oauth2) {
-      const msg = "Google Sign-In is still initializing. Please try again in a moment.";
-      setLocalError(msg);
-      onError?.(msg);
-      return;
-    }
-
+    setIsRedirecting(true);
     try {
-      const tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: ENV.GOOGLE_CLIENT_ID,
-        scope: "openid profile",
-        prompt: "select_account",
-        callback: (response) => {
-          if (response.error || !response.access_token) {
-            const msg =
-              response.error_description ||
-              response.error ||
-              "Google authentication was cancelled.";
-            setLocalError(msg);
-            onError?.(msg);
-            return;
-          }
-          onSuccess({ accessToken: response.access_token });
-        },
-        error_callback: (err) => {
-          if (err.type === "popup_closed") {
-            return;
-          }
-          const msg =
-            err.type === "popup_failed_to_open"
-              ? "Popup was blocked by the browser. Please allow popups for this site and click again."
-              : err.message || "Could not open Google Sign-In popup.";
-          setLocalError(msg);
-          onError?.(msg);
-        },
-      });
-
-      tokenClient.requestAccessToken({ prompt: "select_account" });
+      const redirectUrl = buildGoogleOAuthRedirectUrl(mode);
+      window.location.assign(redirectUrl);
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Failed to start Google Sign-In.";
-      setLocalError(msg);
-      onError?.(msg);
+      setIsRedirecting(false);
+      setLocalError(
+        err instanceof Error ? err.message : "Failed to redirect to Google Sign-In."
+      );
     }
   };
 
+  const busy = isLoading || isRedirecting;
   const label =
     mode === "signup" ? "Continue with Google to Sign Up" : "Log In with Google";
 
@@ -133,13 +74,13 @@ export function GoogleAuthButton({
       <button
         type="button"
         onClick={handleClick}
-        disabled={isLoading || !isScriptReady}
+        disabled={busy}
         className="group relative flex w-full items-center justify-center gap-3 rounded-2xl bg-white px-5 py-3.5 text-sm font-semibold text-zinc-900 shadow-xl shadow-black/30 transition hover:bg-slate-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
       >
-        {isLoading ? (
+        {busy ? (
           <>
             <Loader2 className="h-5 w-5 animate-spin text-orange-600" />
-            <span>Verifying with RidePulse...</span>
+            <span>Redirecting to Google...</span>
           </>
         ) : (
           <>
@@ -161,7 +102,7 @@ export function GoogleAuthButton({
                 d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.6l3.99 3.29c.95-2.85 3.6-4.96 6.72-4.96Z"
               />
             </svg>
-            <span>{isScriptReady ? label : "Loading Google Auth..."}</span>
+            <span>{label}</span>
           </>
         )}
       </button>

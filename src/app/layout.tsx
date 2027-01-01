@@ -4,7 +4,6 @@ import {
   Plus_Jakarta_Sans,
   Space_Grotesk,
 } from "next/font/google";
-import Script from "next/script";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { GlobalFlashBanner } from "@/components/ui/GlobalFlashBanner";
@@ -46,10 +45,6 @@ export default function RootLayout({
       className={`${jakarta.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
       <body className="flex min-h-screen flex-col font-sans text-slate-100 antialiased">
-        <Script
-          src="https://accounts.google.com/gsi/client"
-          strategy="afterInteractive"
-        />
         <StoreProvider>
           <Navbar />
           <GlobalFlashBanner />

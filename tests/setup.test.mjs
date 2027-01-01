@@ -17,10 +17,15 @@ test("config/env.ts normalizes URLs and sanitizes Google Client ID", () => {
   assert.match(envConfig, /\.apps\.googleusercontent\.com/);
 });
 
-test("next.config.ts sets popup-safe Cross-Origin-Opener-Policy header for Google OAuth", () => {
-  const nextConfig = readFileSync("next.config.ts", "utf8");
-  assert.match(nextConfig, /Cross-Origin-Opener-Policy/);
-  assert.match(nextConfig, /same-origin-allow-popups/);
+test("Google OAuth uses popup-free same-tab redirect to /auth/callback (immune to d.open errors)", () => {
+  assert.equal(existsSync("src/lib/googleOAuth.ts"), true);
+  assert.equal(existsSync("src/app/auth/callback/page.tsx"), true);
+  const oauthHelper = readFileSync("src/lib/googleOAuth.ts", "utf8");
+  const buttonSrc = readFileSync("src/components/auth/GoogleAuthButton.tsx", "utf8");
+  assert.match(oauthHelper, /accounts\.google\.com\/o\/oauth2\/v2\/auth/);
+  assert.match(buttonSrc, /window\.location\.assign/);
+  assert.doesNotMatch(oauthHelper, /window\.open\s*\(/);
+  assert.doesNotMatch(buttonSrc, /window\.open\s*\(/);
 });
 
 test("RTK Query store and domain API slices exist", () => {
@@ -41,11 +46,17 @@ test("RTK Query store and domain API slices exist", () => {
   }
 });
 
-test("all 5 App Router pages and AvatarPicker exist", () => {
-  const requiredPagesAndComponents = [
+test("all 6 App Router pages, AvatarPicker, Dockerfile, and Playwright E2E specs exist", () => {
+  const requiredFiles = [
+    "Dockerfile",
+    "playwright.config.ts",
+    "e2e/trips-home.spec.ts",
+    "e2e/auth-and-onboarding.spec.ts",
+    "e2e/profile-and-avatar.spec.ts",
     "src/app/page.tsx",
     "src/app/login/page.tsx",
     "src/app/signup/page.tsx",
+    "src/app/auth/callback/page.tsx",
     "src/app/onboarding/page.tsx",
     "src/app/profile/page.tsx",
     "src/components/auth/GoogleAuthButton.tsx",
@@ -56,7 +67,7 @@ test("all 5 App Router pages and AvatarPicker exist", () => {
     "src/components/home/PreferenceFilterBar.tsx",
     "src/components/home/RideCard.tsx",
   ];
-  for (const file of requiredPagesAndComponents) {
+  for (const file of requiredFiles) {
     assert.equal(existsSync(file), true, `${file} should exist`);
   }
 });
@@ -65,7 +76,6 @@ test("domain TypeScript type files exist per feature area and use sequential num
   const requiredTypeFiles = [
     "src/types/api.ts",
     "src/types/auth.ts",
-    "src/types/google-gsi.d.ts",
     "src/types/health.ts",
     "src/types/preference.ts",
     "src/types/rider.ts",
