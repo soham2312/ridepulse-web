@@ -7,7 +7,6 @@ import { PreferenceCatalogSection } from "@/components/preferences/PreferenceCat
 import { RiderProfileCard } from "@/components/rider/RiderProfileCard";
 import { CompletedRidesSection } from "@/components/rides/CompletedRidesSection";
 import { AlertBanner } from "@/components/ui/AlertBanner";
-import { useBackendHealth } from "@/hooks/useBackendHealth";
 import { useRideCatalog } from "@/hooks/useRideCatalog";
 import { useRiderSession } from "@/hooks/useRiderSession";
 import type { RiderProfile, UpdateRiderPayload } from "@/types/rider";
@@ -21,7 +20,6 @@ function toDraft(rider: RiderProfile | null): UpdateRiderPayload {
 }
 
 export default function HomePage() {
-  const { health, isChecking, error: healthError, refreshHealth } = useBackendHealth();
   const {
     categories,
     rides,
@@ -67,12 +65,7 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-7 px-4 py-10 sm:px-6 sm:py-14">
-      <AppHeader
-        health={health}
-        isChecking={isChecking}
-        error={healthError}
-        onRefresh={() => void refreshHealth()}
-      />
+      <AppHeader />
 
       {notice ? (
         <AlertBanner
