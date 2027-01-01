@@ -1,11 +1,35 @@
-import { apiRequest } from "@/api/client";
-import type { AuthResponse, GoogleAuthRequest } from "@/types/auth";
+import { baseApi } from "@/api/client";
+import type {
+  AuthSessionResponse,
+  CompleteSignupPayload,
+  GoogleAuthRequest,
+  GoogleAuthResponse,
+} from "@/types/auth";
 
-export function authenticateWithGoogle(
-  payload: GoogleAuthRequest
-): Promise<AuthResponse> {
-  return apiRequest<AuthResponse>("/api/auth/google", {
-    method: "POST",
-    body: payload,
-  });
-}
+export const authApi = baseApi.injectEndpoints({
+  endpoints: (build) => ({
+    authenticateWithGoogle: build.mutation<GoogleAuthResponse, GoogleAuthRequest>({
+      query: (body) => ({
+        url: "/api/auth/google",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: (result) =>
+        result?.status === "AUTHENTICATED" ? ["Rider"] : [],
+    }),
+    completeGoogleSignup: build.mutation<AuthSessionResponse, CompleteSignupPayload>({
+      query: (body) => ({
+        url: "/api/auth/complete-signup",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Rider"],
+    }),
+  }),
+  overrideExisting: false,
+});
+
+export const {
+  useAuthenticateWithGoogleMutation,
+  useCompleteGoogleSignupMutation,
+} = authApi;

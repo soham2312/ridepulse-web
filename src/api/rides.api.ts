@@ -1,20 +1,22 @@
-import { apiRequest } from "@/api/client";
+import { baseApi } from "@/api/client";
 import type { ListRidesParams, RideSummary } from "@/types/ride";
 
-export function fetchRides(
-  params: ListRidesParams = {},
-  signal?: AbortSignal
-): Promise<RideSummary[]> {
-  const searchParams = new URLSearchParams({
-    status: params.status ?? "completed",
-  });
+export const ridesApi = baseApi.injectEndpoints({
+  endpoints: (build) => ({
+    getRides: build.query<RideSummary[], ListRidesParams | void>({
+      query: (params) => {
+        const searchParams = new URLSearchParams({
+          status: params?.status ?? "all",
+        });
+        if (params?.optionCode) {
+          searchParams.set("optionCode", params.optionCode);
+        }
+        return `/api/rides?${searchParams.toString()}`;
+      },
+      providesTags: ["Rides"],
+    }),
+  }),
+  overrideExisting: false,
+});
 
-  if (params.optionCode) {
-    searchParams.set("optionCode", params.optionCode);
-  }
-
-  return apiRequest<RideSummary[]>(`/api/rides?${searchParams.toString()}`, {
-    method: "GET",
-    signal,
-  });
-}
+export const { useGetRidesQuery } = ridesApi;

@@ -1,10 +1,38 @@
 import type { Metadata } from "next";
+import {
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+  Space_Grotesk,
+} from "next/font/google";
 import Script from "next/script";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { GlobalFlashBanner } from "@/components/ui/GlobalFlashBanner";
+import { StoreProvider } from "@/store/StoreProvider";
 import "./globals.css";
 
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "RidePulse — Group Rides & Live Tracking",
-  description: "Plan group rides, share live locations & stops, and ride with friends.",
+  title: "RidePulse — Group Motorcycle Trips, Ride DNA & Pack Discovery",
+  description:
+    "Discover ongoing, upcoming, and completed motorcycle trips, tune your two-level riding preferences, and ride with your pack.",
 };
 
 export default function RootLayout({
@@ -13,10 +41,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="bg-zinc-950 text-zinc-100 antialiased">
-        <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" />
-        {children}
+    <html
+      lang="en"
+      className={`${jakarta.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="flex min-h-screen flex-col font-sans text-slate-100 antialiased">
+        <Script
+          src="https://accounts.google.com/gsi/client"
+          strategy="afterInteractive"
+        />
+        <StoreProvider>
+          <Navbar />
+          <GlobalFlashBanner />
+          <div className="flex-1">{children}</div>
+          <Footer />
+        </StoreProvider>
       </body>
     </html>
   );

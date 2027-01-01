@@ -1,7 +1,7 @@
 export type PreferenceSource = "system" | "user";
 
 export interface PreferenceOption {
-  id: string;
+  id: number;
   code: string;
   name: string;
   description: string | null;
@@ -10,7 +10,7 @@ export interface PreferenceOption {
 }
 
 export interface PreferenceCategory {
-  id: string;
+  id: number;
   code: string;
   name: string;
   description: string | null;
@@ -28,5 +28,5 @@ export interface CreatePreferenceOptionPayload {
 }
 
 export interface UpdateRiderPreferencesPayload {
-  optionIds: string[];
+  optionIds: number[];
 }

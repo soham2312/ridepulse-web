@@ -1,70 +1,66 @@
+import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { ENV } from "@/config/env";
-import type { ApiErrorPayload, ApiRequestOptions } from "@/types/api";
+import type { ApiErrorPayload } from "@/types/api";
 
-/**
- * Typed HTTP error thrown by `apiRequest` so callers can inspect HTTP status codes
- * (e.g., 401 Unauthorized vs 409 Conflict) cleanly.
- */
-export class ApiError extends Error {
-  public readonly status: number;
-  public readonly code: string;
-
-  constructor(message: string, status: number, code = "api_error") {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.code = code;
-  }
+interface StateWithAuth {
+  auth: {
+    token: string | null;
+  };
 }
 
-export async function apiRequest<TResponse>(
-  path: string,
-  options: ApiRequestOptions = {}
-): Promise<TResponse> {
-  const { body, token, headers: customHeaders, ...restInit } = options;
-
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const headers = new Headers(customHeaders);
-
-  if (body !== undefined && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
-  }
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(`${ENV.API_BASE_URL}${normalizedPath}`, {
-      ...restInit,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      cache: "no-store",
-    });
-  } catch (networkErr) {
-    const detail =
-      networkErr instanceof Error ? networkErr.message : "Network request failed";
-    throw new ApiError(`Unable to reach backend (${detail})`, 0, "network_error");
-  }
-
-  if (!response.ok) {
-    let message = `Request failed with HTTP ${response.status}`;
-    let code = "http_error";
-
-    try {
-      const payload = (await response.json()) as ApiErrorPayload;
-      if (payload.message) {
-        message = payload.message;
+/**
+ * Shared RTK Query base API client.
+ * - Keeps unused cached responses for 5 minutes (`keepUnusedDataFor: 300`) so page
+ *   transitions between Home, Login, Onboarding, and Profile render in 0ms.
+ * - Automatically attaches `Authorization: Bearer <jwt>` when authenticated.
+ */
+export const baseApi = createApi({
+  reducerPath: "ridepulseApi",
+  baseQuery: fetchBaseQuery({
+    baseUrl: ENV.API_BASE_URL,
+    prepareHeaders: (headers, { getState }) => {
+      const token = (getState() as StateWithAuth).auth.token;
+      if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
       }
-      if (payload.error) {
-        code = payload.error;
-      }
-    } catch {
-      // Response body was empty or non-JSON; keep fallback status message
+      return headers;
+    },
+  }),
+  keepUnusedDataFor: 300,
+  refetchOnFocus: false,
+  refetchOnReconnect: true,
+  tagTypes: ["Rider", "Preferences", "Rides", "Health"],
+  endpoints: () => ({}),
+});
+
+export function extractApiErrorMessage(
+  error: unknown,
+  fallback = "Something went wrong. Please try again."
+): string {
+  if (!error) return fallback;
+  if (typeof error === "string") return error;
+  if (error instanceof Error) return error.message;
+
+  if (typeof error === "object") {
+    const maybeFetchErr = error as {
+      status?: number | string;
+      error?: string;
+      data?: ApiErrorPayload | string;
+    };
+
+    if (typeof maybeFetchErr.data === "object" && maybeFetchErr.data?.message) {
+      return maybeFetchErr.data.message;
     }
-
-    throw new ApiError(message, response.status, code);
+    if (typeof maybeFetchErr.data === "string" && maybeFetchErr.data.trim()) {
+      return maybeFetchErr.data;
+    }
+    if (maybeFetchErr.status === "FETCH_ERROR") {
+      return "Backend is waking up or unreachable. Please wait a few seconds and try again.";
+    }
+    if (maybeFetchErr.error) {
+      return maybeFetchErr.error;
+    }
   }
 
-  return (await response.json()) as TResponse;
+  return fallback;
 }

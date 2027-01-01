@@ -1,122 +1,199 @@
 "use client";
 
-import { useState } from "react";
-import { GoogleSignInCard } from "@/components/auth/GoogleSignInCard";
-import { AppHeader } from "@/components/layout/AppHeader";
-import { PreferenceCatalogSection } from "@/components/preferences/PreferenceCatalogSection";
-import { RiderProfileCard } from "@/components/rider/RiderProfileCard";
-import { CompletedRidesSection } from "@/components/rides/CompletedRidesSection";
-import { AlertBanner } from "@/components/ui/AlertBanner";
-import { useRideCatalog } from "@/hooks/useRideCatalog";
-import { useRiderSession } from "@/hooks/useRiderSession";
-import type { RiderProfile, UpdateRiderPayload } from "@/types/rider";
-
-function toDraft(rider: RiderProfile | null): UpdateRiderPayload {
-  return {
-    username: rider?.username ?? "",
-    displayName: rider?.displayName ?? "",
-    bikeModel: rider?.bikeModel ?? "",
-  };
-}
+import { Compass } from "lucide-react";
+import { useDeferredValue, useMemo, useState } from "react";
+import { useGetPreferencesCatalogQuery } from "@/api/preferences.api";
+import { useGetRidesQuery } from "@/api/rides.api";
+import { HomeHero } from "@/components/home/HomeHero";
+import { PreferenceFilterBar } from "@/components/home/PreferenceFilterBar";
+import { RideCard } from "@/components/home/RideCard";
+import { TripStatusTabs } from "@/components/home/TripStatusTabs";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import type { TripFilterTab } from "@/types/ride";
 
 export default function HomePage() {
-  const {
-    categories,
-    rides,
-    activeFilterCode,
-    isLoadingCatalog,
-    isLoadingRides,
-    catalogError,
-    toggleFilter,
-    clearFilter,
-    reloadCatalog,
-  } = useRideCatalog();
-  const {
-    rider,
-    selectedOptionIds,
-    isRestoringSession,
-    isSaving,
-    notice,
-    dismissNotice,
-    signInWithGoogleCredential,
-    togglePreferenceOption,
-    saveProfileAndPreferences,
-    addCustomOption,
-    signOut,
-  } = useRiderSession();
+  const { rider } = useAuthSession();
+  const { data: catalogData } = useGetPreferencesCatalogQuery();
+  const { data: allRides = [], isLoading: isLoadingRides } = useGetRidesQuery({
+    status: "all",
+  });
 
-  // Sync draft form inputs cleanly whenever the loaded rider record changes (no useEffect needed)
-  const riderSyncKey = rider
-    ? `${rider.id}:${rider.username}:${rider.displayName ?? ""}:${rider.bikeModel ?? ""}`
-    : "guest";
-  const [lastSyncKey, setLastSyncKey] = useState<string>(riderSyncKey);
-  const [profileDraft, setProfileDraft] = useState<UpdateRiderPayload>(() =>
-    toDraft(rider)
+  const [activeTab, setActiveTab] = useState<TripFilterTab>("all");
+  const [selectedOptionCode, setSelectedOptionCode] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [onlyMatchingRiderDna, setOnlyMatchingRiderDna] =
+    useState<boolean>(false);
+
+  // Defer text search filtering so typing stays 60fps smooth
+  const deferredSearch = useDeferredValue(searchQuery.trim().toLowerCase());
+
+  const riderOptionCodes = useMemo(
+    () => new Set((rider?.preferences ?? []).map((p) => p.optionCode)),
+    [rider?.preferences]
   );
 
-  if (lastSyncKey !== riderSyncKey) {
-    setLastSyncKey(riderSyncKey);
-    setProfileDraft(toDraft(rider));
-  }
+  // Compute pack telemetry counts in a single pass
+  const telemetry = useMemo(() => {
+    let ongoing = 0;
+    let upcoming = 0;
+    let completed = 0;
+    let totalKm = 0;
 
-  const handleSaveAll = () => {
-    void saveProfileAndPreferences(profileDraft);
+    for (const ride of allRides) {
+      if (ride.status === "active") ongoing += 1;
+      else if (ride.status === "planned") upcoming += 1;
+      else if (ride.status === "completed") completed += 1;
+      totalKm += ride.distanceKm ?? 0;
+    }
+
+    return {
+      ongoing,
+      upcoming,
+      completed,
+      all: allRides.length,
+      totalKm,
+    };
+  }, [allRides]);
+
+  // Zero-latency client-side filtering across status tabs, Level 2 tags, Ride DNA, and search
+  const filteredRides = useMemo(() => {
+    return allRides.filter((ride) => {
+      if (activeTab !== "all" && ride.status !== activeTab) {
+        return false;
+      }
+      if (selectedOptionCode && !ride.tags.includes(selectedOptionCode)) {
+        return false;
+      }
+      if (
+        onlyMatchingRiderDna &&
+        riderOptionCodes.size > 0 &&
+        !ride.tags.some((t) => riderOptionCodes.has(t))
+      ) {
+        return false;
+      }
+      if (deferredSearch) {
+        const haystack = [
+          ride.title,
+          ride.routeSummary ?? "",
+          ride.description ?? "",
+          ride.rideStyle,
+          ...ride.tags,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(deferredSearch)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [
+    allRides,
+    activeTab,
+    selectedOptionCode,
+    onlyMatchingRiderDna,
+    riderOptionCodes,
+    deferredSearch,
+  ]);
+
+  const resetFilters = () => {
+    setSelectedOptionCode("");
+    setSearchQuery("");
+    setOnlyMatchingRiderDna(false);
   };
 
   return (
-    <main className="mx-auto max-w-5xl space-y-7 px-4 py-10 sm:px-6 sm:py-14">
-      <AppHeader />
+    <main className="mx-auto max-w-6xl space-y-7 px-4 py-8 sm:px-6 sm:py-10">
+      <HomeHero
+        rider={rider}
+        counts={{
+          ongoing: telemetry.ongoing,
+          upcoming: telemetry.upcoming,
+          completed: telemetry.completed,
+          totalKm: telemetry.totalKm,
+        }}
+      />
 
-      {notice ? (
-        <AlertBanner
-          kind={notice.kind}
-          message={notice.message}
-          onDismiss={dismissNotice}
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
+              Pack Trips &amp; Expeditions
+            </h2>
+            <p className="text-xs text-slate-400 sm:text-sm">
+              Switch between live ongoing packs, upcoming runs, and completed routes.
+            </p>
+          </div>
+
+          <TripStatusTabs
+            activeTab={activeTab}
+            counts={{
+              all: telemetry.all,
+              active: telemetry.ongoing,
+              planned: telemetry.upcoming,
+              completed: telemetry.completed,
+            }}
+            onChange={setActiveTab}
+          />
+        </div>
+
+        <PreferenceFilterBar
+          categories={catalogData?.categories ?? []}
+          searchQuery={searchQuery}
+          selectedOptionCode={selectedOptionCode}
+          onlyMatchingRiderDna={onlyMatchingRiderDna}
+          hasRiderDna={riderOptionCodes.size > 0}
+          onSearchChange={setSearchQuery}
+          onSelectOptionCode={setSelectedOptionCode}
+          onToggleMatchRiderDna={() => setOnlyMatchingRiderDna((prev) => !prev)}
+          onResetFilters={resetFilters}
         />
-      ) : null}
+      </div>
 
-      {catalogError ? (
-        <AlertBanner kind="error" message={catalogError} />
-      ) : null}
-
-      {rider ? (
-        <RiderProfileCard
-          rider={rider}
-          draft={profileDraft}
-          isSaving={isSaving}
-          onDraftChange={setProfileDraft}
-          onSave={handleSaveAll}
-          onSignOut={signOut}
-        />
+      {/* Trip Cards Grid */}
+      {isLoadingRides ? (
+        <div className="grid gap-5 md:grid-cols-2">
+          {[0, 1, 2, 3].map((idx) => (
+            <div
+              key={idx}
+              className="h-56 animate-pulse rounded-3xl border border-white/[0.06] bg-[#0f1118]"
+            />
+          ))}
+        </div>
+      ) : filteredRides.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-white/[0.08] bg-[#0f1118]/90 px-6 py-14 text-center">
+          <Compass className="h-10 w-10 text-orange-400/70" />
+          <h3 className="mt-3 font-display text-lg font-bold text-white">
+            No trips match these filters
+          </h3>
+          <p className="mt-1 max-w-md text-xs text-slate-400 sm:text-sm">
+            Try switching the status tab or clearing your tag/search filters to see
+            more routes.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("all");
+              resetFilters();
+            }}
+            className="mt-5 rounded-2xl bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
+          >
+            Show All Trips
+          </button>
+        </div>
       ) : (
-        <GoogleSignInCard
-          isRestoringSession={isRestoringSession}
-          onCredential={(credential) => void signInWithGoogleCredential(credential)}
-        />
+        <div className="grid gap-5 md:grid-cols-2">
+          {filteredRides.map((ride) => (
+            <RideCard
+              key={ride.id}
+              ride={ride}
+              activeOptionCode={selectedOptionCode}
+              riderOptionCodes={riderOptionCodes}
+              onSelectTag={setSelectedOptionCode}
+            />
+          ))}
+        </div>
       )}
-
-      <PreferenceCatalogSection
-        categories={categories}
-        isLoading={isLoadingCatalog}
-        isSignedIn={Boolean(rider)}
-        isSaving={isSaving}
-        selectedOptionIds={selectedOptionIds}
-        activeFilterCode={activeFilterCode}
-        onToggleRiderOption={togglePreferenceOption}
-        onToggleRideFilter={(code) => void toggleFilter(code)}
-        onSavePreferences={handleSaveAll}
-        onAddCustomOption={(categoryCode, optionName) =>
-          addCustomOption(categoryCode, optionName, reloadCatalog)
-        }
-      />
-
-      <CompletedRidesSection
-        rides={rides}
-        isLoading={isLoadingRides}
-        activeFilterCode={activeFilterCode}
-        onSelectTagFilter={(code) => void toggleFilter(code)}
-        onClearFilter={() => void clearFilter()}
-      />
     </main>
   );
 }

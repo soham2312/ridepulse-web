@@ -1,9 +1,14 @@
-import { apiRequest } from "@/api/client";
+import { baseApi } from "@/api/client";
 import type { HealthResponse } from "@/types/health";
 
-export function fetchBackendHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  return apiRequest<HealthResponse>("/api/health", {
-    method: "GET",
-    signal,
-  });
-}
+export const healthApi = baseApi.injectEndpoints({
+  endpoints: (build) => ({
+    getBackendHealth: build.query<HealthResponse, void>({
+      query: () => "/api/health",
+      providesTags: ["Health"],
+    }),
+  }),
+  overrideExisting: false,
+});
+
+export const { useGetBackendHealthQuery } = healthApi;

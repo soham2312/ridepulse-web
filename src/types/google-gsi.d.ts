@@ -1,13 +1,29 @@
 import type { GoogleCredentialResponse } from "@/types/auth";
 
-export interface GoogleButtonConfiguration {
-  type?: "standard" | "icon";
-  theme?: "outline" | "filled_blue" | "filled_black";
-  size?: "large" | "medium" | "small";
-  text?: "signin_with" | "signup_with" | "continue_with" | "signin";
-  shape?: "rectangular" | "pill" | "circle" | "square";
-  logo_alignment?: "left" | "center";
-  width?: number;
+export interface GoogleTokenResponse {
+  access_token?: string;
+  expires_in?: number;
+  scope?: string;
+  token_type?: string;
+  error?: string;
+  error_description?: string;
+}
+
+export interface GoogleOAuthError {
+  type: "popup_failed_to_open" | "popup_closed" | "unknown" | string;
+  message?: string;
+}
+
+export interface GoogleTokenClientConfig {
+  client_id: string;
+  scope: string;
+  prompt?: "" | "none" | "consent" | "select_account";
+  callback: (response: GoogleTokenResponse) => void;
+  error_callback?: (error: GoogleOAuthError) => void;
+}
+
+export interface GoogleTokenClient {
+  requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
 }
 
 export interface GoogleIdConfiguration {
@@ -23,8 +39,10 @@ declare global {
       accounts: {
         id: {
           initialize: (config: GoogleIdConfiguration) => void;
-          renderButton: (parent: HTMLElement, options: GoogleButtonConfiguration) => void;
           prompt: () => void;
+        };
+        oauth2: {
+          initTokenClient: (config: GoogleTokenClientConfig) => GoogleTokenClient;
         };
       };
     };
