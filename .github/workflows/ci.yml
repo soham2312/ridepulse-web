@@ -117,3 +117,21 @@ jobs:
             exit 1
           fi
           echo "All Frontend CI checks (typecheck, unit tests, Playwright E2E, Docker build) passed!"
+
+  deploy-vercel:
+    name: Trigger Vercel Production Deploy (main only)
+    runs-on: ubuntu-latest
+    needs: [ci-gate]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Trigger Vercel Deploy Hook
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "::notice::VERCEL_DEPLOY_HOOK_URL secret is not set; relying on Vercel Git integration after Frontend CI Gate."
+            exit 0
+          fi
+          curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          echo "Triggered Vercel production deployment successfully."
