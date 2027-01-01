@@ -5,8 +5,10 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { useGetPreferencesCatalogQuery } from "@/api/preferences.api";
 import { useGetRidesQuery } from "@/api/rides.api";
 import { HomeHero } from "@/components/home/HomeHero";
+import { PostRideModal } from "@/components/home/PostRideModal";
 import { PreferenceFilterBar } from "@/components/home/PreferenceFilterBar";
 import { RideCard } from "@/components/home/RideCard";
+import { TripDetailModal } from "@/components/home/TripDetailModal";
 import { TripStatusTabs } from "@/components/home/TripStatusTabs";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import type { TripFilterTab } from "@/types/ride";
@@ -28,6 +30,8 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [onlyMatchingRiderDna, setOnlyMatchingRiderDna] =
     useState<boolean>(false);
+  const [isPostModalOpen, setIsPostModalOpen] = useState<boolean>(false);
+  const [detailRideId, setDetailRideId] = useState<number | null>(null);
 
   // Defer text search filtering so typing stays 60fps smooth
   const deferredSearch = useDeferredValue(searchQuery.trim().toLowerCase());
@@ -112,6 +116,7 @@ export default function HomePage() {
       <HomeHero
         rider={rider}
         isLoading={isLoadingRides}
+        onOpenPostRide={() => setIsPostModalOpen(true)}
         counts={{
           ongoing: telemetry.ongoing,
           upcoming: telemetry.upcoming,
@@ -215,10 +220,30 @@ export default function HomePage() {
               activeOptionCode={selectedOptionCode}
               riderOptionCodes={riderOptionCodes}
               onSelectTag={setSelectedOptionCode}
+              onOpenDetail={setDetailRideId}
             />
           ))}
         </div>
       )}
+
+      {isPostModalOpen ? (
+        <PostRideModal
+          categories={catalogData?.categories ?? []}
+          onClose={() => setIsPostModalOpen(false)}
+          onCreated={(newRideId) => {
+            setIsPostModalOpen(false);
+            setActiveTab("planned");
+            setDetailRideId(newRideId);
+          }}
+        />
+      ) : null}
+
+      {detailRideId !== null ? (
+        <TripDetailModal
+          rideId={detailRideId}
+          onClose={() => setDetailRideId(null)}
+        />
+      ) : null}
     </main>
   );
 }

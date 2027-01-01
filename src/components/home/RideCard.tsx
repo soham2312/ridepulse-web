@@ -1,6 +1,13 @@
 "use client";
 
-import { Calendar, Gauge, MapPin, Sparkles } from "lucide-react";
+import {
+  Calendar,
+  CheckCircle2,
+  Gauge,
+  MapPin,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import type { RideSummary } from "@/types/ride";
 
 export interface RideCardProps {
@@ -8,6 +15,7 @@ export interface RideCardProps {
   activeOptionCode: string;
   riderOptionCodes: ReadonlySet<string>;
   onSelectTag: (optionCode: string) => void;
+  onOpenDetail: (rideId: number) => void;
 }
 
 const STATUS_CONFIG: Record<
@@ -54,6 +62,7 @@ export function RideCard({
   activeOptionCode,
   riderOptionCodes,
   onSelectTag,
+  onOpenDetail,
 }: RideCardProps) {
   const statusMeta = STATUS_CONFIG[ride.status] ?? {
     label: ride.status,
@@ -133,6 +142,38 @@ export function RideCard({
             {ride.description}
           </p>
         ) : null}
+
+        {/* Roster & Stops Telemetry + Detail Trigger */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+          <div className="flex flex-wrap items-center gap-3 text-slate-400">
+            <span className="inline-flex items-center gap-1 font-mono">
+              <Users className="h-3.5 w-3.5 text-slate-500" />
+              {ride.participantCount}
+              {ride.maxRiders ? `/${ride.maxRiders}` : ""} riders
+            </span>
+            <span className="font-mono text-slate-500">
+              {ride.stopCount} stop{ride.stopCount === 1 ? "" : "s"}
+            </span>
+            {ride.joinedByMe ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                <CheckCircle2 className="h-3 w-3" />
+                Joined
+              </span>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenDetail(ride.id)}
+            className="rounded-xl border border-white/12 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-orange-400/50 hover:bg-white/[0.1]"
+          >
+            {ride.status === "planned" || ride.status === "active"
+              ? ride.joinedByMe
+                ? "View Stops & Roster"
+                : "View & Join"
+              : "View Stops"}
+          </button>
+        </div>
       </div>
 
       {/* Preference Tags */}

@@ -65,7 +65,7 @@ export function PreferenceFilterBar({
               }`}
             >
               <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Matched to My Ride DNA</span>
+              <span>Matched to My Style</span>
             </button>
           ) : null}
 

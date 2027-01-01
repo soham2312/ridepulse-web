@@ -44,7 +44,7 @@ export default function ProfilePage() {
     useCreateCategoryPreferenceOptionMutation();
 
   const [isEditingProfile, setIsEditingProfile] = useState<boolean>(false);
-  const [isEditingDna, setIsEditingDna] = useState<boolean>(false);
+  const [isEditingStyle, setIsEditingStyle] = useState<boolean>(false);
 
   const [username, setUsername] = useState<string>("");
   const [displayName, setDisplayName] = useState<string>("");
@@ -61,7 +61,6 @@ export default function ProfilePage() {
     }
   }, [isHydrated, token, router]);
 
-  // Sync draft state whenever rider profile record updates
   const riderKey = rider
     ? `${rider.id}:${rider.username}:${rider.displayName ?? ""}:${rider.avatarUrl ?? ""}:${rider.bikeModel ?? ""}:${rider.preferences.length}`
     : "empty";
@@ -112,16 +111,16 @@ export default function ProfilePage() {
     }
   };
 
-  const handleSaveDna = async () => {
+  const handleSaveStyle = async () => {
     if (!rider) return;
     try {
       await replacePreferences({
         optionIds: Array.from(selectedOptionIds),
       }).unwrap();
-      setIsEditingDna(false);
+      setIsEditingStyle(false);
       notify({
         kind: "success",
-        text: "Ride DNA preferences updated.",
+        text: "Riding style preferences saved.",
       });
     } catch (err) {
       notify({
@@ -143,7 +142,7 @@ export default function ProfilePage() {
       setSelectedOptionIds((prev) => new Set(prev).add(created.id));
       notify({
         kind: "success",
-        text: `Added custom preference "${created.name}". Click Save Ride DNA to persist.`,
+        text: `Added "${created.name}". Click Save Riding Style to apply.`,
       });
     } catch (err) {
       notify({
@@ -166,20 +165,20 @@ export default function ProfilePage() {
     .toUpperCase();
 
   return (
-    <main className="mx-auto max-w-5xl space-y-7 px-4 py-9 sm:px-6">
-      <div className="flex items-center justify-between">
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-9 sm:px-6">
+      <div>
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 transition hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Back to Ongoing &amp; Upcoming Trips</span>
+          <span>Back to Explore Trips</span>
         </Link>
       </div>
 
-      {/* Complete Profile Hero */}
+      {/* Rider Profile Summary Card */}
       <section className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-gradient-to-br from-[#131724] via-[#0f121b] to-[#090b10] p-6 shadow-2xl sm:p-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4 sm:gap-5">
             {rider.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -195,7 +194,7 @@ export default function ProfilePage() {
             )}
 
             <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="font-display text-2xl font-bold text-white">
                   {rider.displayName || `@${rider.username}`}
                 </h1>
@@ -204,7 +203,7 @@ export default function ProfilePage() {
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+              <div className="flex flex-wrap items-center gap-3.5 text-xs text-slate-400">
                 <span className="inline-flex items-center gap-1.5 text-slate-200">
                   <Bike className="h-3.5 w-3.5 text-orange-400" />
                   {rider.bikeModel || "No motorcycle added yet"}
@@ -213,7 +212,7 @@ export default function ProfilePage() {
                 {rider.createdAt ? (
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5 text-slate-500" />
-                    Joined{" "}
+                    Member since{" "}
                     {new Date(rider.createdAt).toLocaleDateString("en-US", {
                       month: "short",
                       year: "numeric",
@@ -232,129 +231,161 @@ export default function ProfilePage() {
             {isEditingProfile ? (
               <>
                 <X className="h-3.5 w-3.5" />
-                <span>Cancel Editing</span>
+                <span>Close Editor</span>
               </>
             ) : (
               <>
                 <Pencil className="h-3.5 w-3.5 text-orange-400" />
-                <span>Change Avatar &amp; Edit Profile</span>
+                <span>Edit Profile &amp; Avatar</span>
               </>
             )}
           </button>
         </div>
-
-        {/* Collapsible Avatar & Profile Editor */}
-        {isEditingProfile ? (
-          <div className="mt-7 space-y-5 border-t border-white/[0.08] pt-6">
-            <AvatarPicker
-              value={avatarUrl}
-              fallbackInitials={initials}
-              onChange={setAvatarUrl}
-            />
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-1">
-                <label className="block text-xs font-semibold text-slate-300">
-                  Rider Handle
-                </label>
-                <div className="relative">
-                  <AtSign className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    className="w-full rounded-xl border border-white/12 bg-[#090b10] py-2 pr-8 pl-8 font-mono text-sm text-white outline-none focus:border-orange-400"
-                  />
-                  <div className="absolute top-1/2 right-2.5 -translate-y-1/2">
-                    {usernameCheck.status === "available" ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                    ) : usernameCheck.status === "taken" ||
-                      usernameCheck.status === "invalid" ? (
-                      <XCircle className="h-4 w-4 text-rose-400" />
-                    ) : null}
-                  </div>
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  {usernameCheck.message}
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-semibold text-slate-300">
-                  Display Name
-                </label>
-                <input
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded-xl border border-white/12 bg-[#090b10] px-3 py-2 text-sm text-white outline-none focus:border-orange-400"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-semibold text-slate-300">
-                  Motorcycle
-                </label>
-                <input
-                  type="text"
-                  value={bikeModel}
-                  onChange={(e) => setBikeModel(e.target.value)}
-                  placeholder="e.g. Himalayan 450"
-                  className="w-full rounded-xl border border-white/12 bg-[#090b10] px-3 py-2 text-sm text-white outline-none focus:border-orange-400"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5">
-                {POPULAR_MOTORCYCLES.map((bike) => (
-                  <button
-                    key={bike}
-                    type="button"
-                    onClick={() => setBikeModel(bike)}
-                    className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[11px] text-slate-400 hover:text-white"
-                  >
-                    {bike}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                disabled={
-                  isSavingProfile || usernameCheck.status !== "available"
-                }
-                onClick={() => void handleSaveProfile()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2 text-xs font-bold text-zinc-950 shadow-md transition hover:brightness-110 disabled:opacity-50"
-              >
-                <Check className="h-4 w-4" />
-                <span>{isSavingProfile ? "Saving..." : "Save Profile & Avatar"}</span>
-              </button>
-            </div>
-          </div>
-        ) : null}
       </section>
 
-      {/* Two-Level Ride DNA Section */}
+      {/* Dedicated Edit Profile & Garage Panel */}
+      {isEditingProfile ? (
+        <section className="space-y-6 rounded-3xl border border-orange-500/25 bg-[#0f1118] p-6 shadow-2xl sm:p-7">
+          <div className="flex items-center justify-between border-b border-white/[0.07] pb-4">
+            <div>
+              <h2 className="font-display text-lg font-bold text-white">
+                Edit Rider Profile &amp; Garage
+              </h2>
+              <p className="text-xs text-slate-400">
+                Update your avatar, handle, display name, or current motorcycle.
+              </p>
+            </div>
+          </div>
+
+          <AvatarPicker
+            value={avatarUrl}
+            fallbackInitials={initials}
+            onChange={setAvatarUrl}
+          />
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-300">
+                Rider Handle
+              </label>
+              <div className="relative">
+                <AtSign className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="w-full rounded-xl border border-white/12 bg-[#090b10] py-2.5 pr-9 pl-9 font-mono text-sm text-white outline-none transition focus:border-orange-400"
+                />
+                <div className="absolute top-1/2 right-3 -translate-y-1/2">
+                  {usernameCheck.status === "available" ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  ) : usernameCheck.status === "taken" ||
+                    usernameCheck.status === "invalid" ? (
+                    <XCircle className="h-4 w-4 text-rose-400" />
+                  ) : null}
+                </div>
+              </div>
+              <p
+                className={`text-[11px] ${
+                  usernameCheck.status === "available"
+                    ? "text-emerald-400"
+                    : usernameCheck.status === "taken" ||
+                        usernameCheck.status === "invalid"
+                      ? "text-rose-400"
+                      : "text-slate-500"
+                }`}
+              >
+                {usernameCheck.message}
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-300">
+                Display Name
+              </label>
+              <input
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="w-full rounded-xl border border-white/12 bg-[#090b10] px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-orange-400"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-300">
+                Motorcycle
+              </label>
+              <input
+                type="text"
+                value={bikeModel}
+                onChange={(e) => setBikeModel(e.target.value)}
+                placeholder="e.g. Himalayan 450"
+                className="w-full rounded-xl border border-white/12 bg-[#090b10] px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-orange-400"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[11px] font-medium text-slate-500">
+              Popular bikes:
+            </span>
+            {POPULAR_MOTORCYCLES.map((bike) => (
+              <button
+                key={bike}
+                type="button"
+                onClick={() => setBikeModel(bike)}
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
+                  bikeModel === bike
+                    ? "border-orange-400 bg-orange-500/20 text-orange-200"
+                    : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/20 hover:text-white"
+                }`}
+              >
+                {bike}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-end gap-3 border-t border-white/[0.07] pt-4">
+            <button
+              type="button"
+              onClick={() => setIsEditingProfile(false)}
+              className="rounded-xl border border-white/12 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/[0.06]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isSavingProfile || usernameCheck.status !== "available"}
+              onClick={() => void handleSaveProfile()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2 text-xs font-bold text-zinc-950 shadow-lg shadow-orange-500/20 transition hover:brightness-110 disabled:opacity-50"
+            >
+              <Check className="h-4 w-4" />
+              <span>{isSavingProfile ? "Saving..." : "Save Changes"}</span>
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Riding Style Section */}
       <section className="space-y-5 rounded-3xl border border-white/[0.08] bg-[#0f1118]/95 p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-emerald-400" />
               <h2 className="font-display text-xl font-bold text-white">
-                Your Two-Level Ride DNA
+                Your Riding Style
               </h2>
               <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-xs text-slate-200">
                 {rider.preferences.length}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate-400">
-              Used to highlight matching ongoing &amp; upcoming trips across the hub.
+              Roads, distances, and pace that match you with the right pack trips.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            {isEditingDna ? (
+            {isEditingStyle ? (
               <>
                 <button
                   type="button"
@@ -362,7 +393,7 @@ export default function ProfilePage() {
                     setSelectedOptionIds(
                       new Set(rider.preferences.map((p) => p.optionId))
                     );
-                    setIsEditingDna(false);
+                    setIsEditingStyle(false);
                   }}
                   className="rounded-xl border border-white/12 px-3.5 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.06]"
                 >
@@ -371,31 +402,31 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   disabled={isSavingPrefs}
-                  onClick={() => void handleSaveDna()}
+                  onClick={() => void handleSaveStyle()}
                   className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
                 >
-                  {isSavingPrefs ? "Saving..." : "Save Ride DNA"}
+                  {isSavingPrefs ? "Saving..." : "Save Riding Style"}
                 </button>
               </>
             ) : (
               <button
                 type="button"
-                onClick={() => setIsEditingDna(true)}
+                onClick={() => setIsEditingStyle(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-semibold text-white transition hover:border-emerald-400/50 hover:bg-white/[0.1]"
               >
                 <Pencil className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Edit Preferences &amp; Add Tags</span>
+                <span>Tune Style &amp; Add Tags</span>
               </button>
             )}
           </div>
         </div>
 
-        {!isEditingDna ? (
+        {!isEditingStyle ? (
           groupedPreferences.length === 0 ? (
             <div className="rounded-2xl border border-white/[0.06] bg-[#090b10] p-6 text-center text-sm text-slate-400">
-              No ride preferences selected yet. Click{" "}
-              <strong className="text-white">Edit Preferences</strong> to tune
-              your Ride DNA.
+              No riding preferences selected yet. Click{" "}
+              <strong className="text-white">Tune Style &amp; Add Tags</strong> to
+              pick your favorite roads.
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -460,7 +491,6 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                {/* Add Custom Level 2 Option */}
                 <div className="mt-4 flex gap-2 border-t border-white/[0.06] pt-3">
                   <input
                     type="text"

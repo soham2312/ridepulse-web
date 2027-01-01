@@ -2,16 +2,71 @@ export type RideStatus = "planned" | "active" | "completed" | "cancelled";
 
 export type TripFilterTab = "all" | "active" | "planned" | "completed";
 
+export type StopType = "meetup" | "fuel" | "food" | "viewpoint" | "destination";
+
 export interface RideSummary {
   id: number;
+  creatorId: number;
+  hostUsername: string;
+  hostAvatarUrl: string | null;
   title: string;
   description: string | null;
   routeSummary: string | null;
   rideStyle: string;
   distanceKm: number | null;
+  maxRiders: number | null;
+  participantCount: number;
+  stopCount: number;
+  joinedByMe: boolean;
   status: RideStatus | string;
   startTime: string;
   tags: string[];
+}
+
+export interface RideParticipant {
+  riderId: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bikeModel: string | null;
+  role: "host" | "rider" | string;
+  joinedAt: string;
+}
+
+export interface RideStop {
+  id: number;
+  name: string;
+  stopType: StopType | string;
+  lat: number;
+  lng: number;
+  orderIndex: number;
+  plannedArrival: string | null;
+}
+
+export interface RideDetailResponse {
+  ride: RideSummary;
+  participants: RideParticipant[];
+  stops: RideStop[];
+}
+
+export interface CreateRideStopPayload {
+  name: string;
+  stopType: StopType;
+  lat?: number;
+  lng?: number;
+  plannedArrival?: string | null;
+}
+
+export interface CreateRidePayload {
+  title: string;
+  description?: string;
+  routeSummary: string;
+  rideStyle: "chill" | "touring" | "spirited";
+  distanceKm?: number | null;
+  startTime: string;
+  maxRiders?: number | null;
+  optionIds: number[];
+  stops: CreateRideStopPayload[];
 }
 
 export interface ListRidesParams {

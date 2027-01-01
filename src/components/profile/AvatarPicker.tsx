@@ -59,19 +59,19 @@ export function AvatarPicker({
   };
 
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-[#0b0d13] p-5">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-        {/* Live Avatar Preview */}
-        <div className="relative h-20 w-20 shrink-0">
+    <div className="flex flex-col gap-5 rounded-2xl border border-white/[0.08] bg-[#0a0c12] p-5 lg:flex-row lg:items-center lg:justify-between">
+      {/* Left: Avatar Preview + Upload Actions */}
+      <div className="flex items-center gap-4">
+        <div className="relative h-16 w-16 shrink-0">
           {value ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={value}
               alt="Rider avatar preview"
-              className="h-20 w-20 rounded-full border-2 border-orange-400/60 object-cover shadow-lg shadow-orange-500/15"
+              className="h-16 w-16 rounded-full border-2 border-orange-400/70 object-cover shadow-lg shadow-orange-500/15"
             />
           ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-orange-400/50 bg-orange-500/15 font-display text-xl font-bold text-orange-300">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-orange-400/50 bg-orange-500/15 font-display text-lg font-bold text-orange-300">
               {fallbackInitials}
             </div>
           )}
@@ -79,20 +79,18 @@ export function AvatarPicker({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-orange-500 text-zinc-950 shadow-md transition hover:bg-orange-400"
+            className="absolute -right-1 -bottom-1 flex h-7 w-7 items-center justify-center rounded-full border border-zinc-950 bg-orange-500 text-zinc-950 shadow-md transition hover:bg-orange-400"
             title="Upload custom photo"
           >
-            <Camera className="h-4 w-4" />
+            <Camera className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex-1 space-y-2.5">
+        <div className="space-y-2">
           <div>
             <h3 className="text-sm font-semibold text-white">Rider Avatar</h3>
             <p className="text-xs text-slate-400">
-              Upload your own photo, choose a rider emblem below, or keep your Google
-              avatar.
+              Upload a photo, paste a link, or pick a rider badge.
             </p>
           </div>
 
@@ -138,53 +136,54 @@ export function AvatarPicker({
               </button>
             ) : null}
           </div>
+
+          {showUrlBox ? (
+            <div className="flex gap-2 pt-1">
+              <input
+                type="url"
+                value={customUrlInput}
+                onChange={(e) => setCustomUrlInput(e.target.value)}
+                placeholder="https://example.com/my-helmet-avatar.jpg"
+                className="w-56 rounded-xl border border-white/12 bg-[#12151f] px-3 py-1.5 text-xs text-white outline-none focus:border-orange-400 sm:w-64"
+              />
+              <button
+                type="button"
+                onClick={applyCustomUrl}
+                className="rounded-xl bg-orange-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-orange-400"
+              >
+                Apply
+              </button>
+            </div>
+          ) : null}
+
+          {uploadError ? (
+            <p className="text-xs text-rose-300">{uploadError}</p>
+          ) : null}
         </div>
       </div>
 
-      {/* Optional Direct URL Input */}
-      {showUrlBox ? (
-        <div className="mt-4 flex gap-2">
-          <input
-            type="url"
-            value={customUrlInput}
-            onChange={(e) => setCustomUrlInput(e.target.value)}
-            placeholder="https://example.com/my-helmet-avatar.jpg"
-            className="flex-1 rounded-xl border border-white/12 bg-[#12151f] px-3 py-2 text-xs text-white outline-none focus:border-orange-400"
-          />
-          <button
-            type="button"
-            onClick={applyCustomUrl}
-            className="rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-orange-400"
-          >
-            Apply
-          </button>
+      {/* Right: Compact Circular Emblem Strip */}
+      <div className="border-t border-white/[0.06] pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+        <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-500">
+          Rider Badges
         </div>
-      ) : null}
-
-      {uploadError ? (
-        <p className="mt-3 text-xs text-rose-300">{uploadError}</p>
-      ) : null}
-
-      {/* Preset Rider Badges */}
-      <div className="mt-4 border-t border-white/[0.06] pt-4">
-        <div className="mb-2.5 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-          Or pick a RidePulse emblem
-        </div>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <div className="flex flex-wrap items-center gap-2">
           {RIDER_AVATAR_PRESETS.map((preset) => {
             const isSelected = value === preset.dataUri;
             return (
               <button
                 key={preset.id}
                 type="button"
+                title={preset.label}
+                aria-label={preset.label}
                 onClick={() => {
                   setUploadError(null);
                   onChange(preset.dataUri);
                 }}
-                className={`flex flex-col items-center gap-1.5 rounded-xl border p-2 text-center transition ${
+                className={`group relative rounded-full p-0.5 transition ${
                   isSelected
-                    ? "border-orange-400 bg-orange-500/15 text-white"
-                    : "border-white/[0.06] bg-white/[0.02] text-slate-400 hover:border-white/15 hover:text-slate-200"
+                    ? "ring-2 ring-orange-400 ring-offset-2 ring-offset-[#0a0c12]"
+                    : "opacity-75 hover:scale-105 hover:opacity-100"
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -193,9 +192,6 @@ export function AvatarPicker({
                   alt={preset.label}
                   className="h-10 w-10 rounded-full"
                 />
-                <span className="text-[10px] font-medium leading-tight">
-                  {preset.label}
-                </span>
               </button>
             );
           })}

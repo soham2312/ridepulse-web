@@ -30,9 +30,37 @@ export interface MockCategory {
   options: MockOption[];
 }
 
+interface MockStop {
+  id: number;
+  name: string;
+  stopType: string;
+  lat: number;
+  lng: number;
+  orderIndex: number;
+  plannedArrival: string | null;
+}
+
+interface MockRideRecord {
+  id: number;
+  creatorId: number;
+  title: string;
+  description: string | null;
+  routeSummary: string | null;
+  rideStyle: string;
+  distanceKm: number | null;
+  maxRiders: number | null;
+  status: string;
+  startTime: string;
+  tags: string[];
+  participantIds: number[];
+  stops: MockStop[];
+}
+
 export async function installMockRidePulseApi(page: Page) {
   let nextRiderId = 2;
   let nextOptionId = 200;
+  let nextRideId = 10;
+  let nextStopId = 500;
 
   const categories: MockCategory[] = [
     {
@@ -95,42 +123,6 @@ export async function installMockRidePulseApi(page: Page) {
     },
   ];
 
-  const rides = [
-    {
-      id: 1,
-      title: "#038 Heritage Trail — Ajanta & Ellora",
-      description: "8-day Deccan plateau heritage expedition.",
-      routeSummary: "Bangalore -> Bijapur -> Aurangabad",
-      rideStyle: "touring",
-      distanceKm: 2500,
-      status: "active",
-      startTime: "2026-12-28T00:30:00Z",
-      tags: ["highway", "multi_day"],
-    },
-    {
-      id: 2,
-      title: "#039 Ride to Coast — Palolem & Goa",
-      description: "Annual multi-day coastal run hitting Konkan sea highways.",
-      routeSummary: "Bangalore -> Honnavar -> Palolem Beach",
-      rideStyle: "touring",
-      distanceKm: 1100,
-      status: "planned",
-      startTime: "2027-01-23T00:00:00Z",
-      tags: ["coastal", "long_700_1200"],
-    },
-    {
-      id: 3,
-      title: "Kolli Hills — The 70 Bends",
-      description: "Iconic weekend twisties climbing 70 hairpin bends.",
-      routeSummary: "Bangalore -> Salem -> Kolli Hills",
-      rideStyle: "spirited",
-      distanceKm: 500,
-      status: "completed",
-      startTime: "2025-11-15T00:00:00Z",
-      tags: ["ghats", "medium_300_700"],
-    },
-  ];
-
   const riders: MockRiderRecord[] = [
     {
       id: 1,
@@ -142,6 +134,94 @@ export async function installMockRidePulseApi(page: Page) {
       onboardingCompleted: true,
       createdAt: "2026-11-01T00:00:00Z",
       optionIds: [101, 104],
+    },
+    {
+      id: 99,
+      googleSub: "system:t2w_archive",
+      username: "t2w_archive",
+      displayName: "T2W Archive",
+      avatarUrl: null,
+      bikeModel: "Community Archive",
+      onboardingCompleted: true,
+      createdAt: "2026-01-01T00:00:00Z",
+      optionIds: [101],
+    },
+  ];
+
+  const rides: MockRideRecord[] = [
+    {
+      id: 1,
+      creatorId: 99,
+      title: "#038 Heritage Trail — Ajanta & Ellora",
+      description: "8-day Deccan plateau heritage expedition.",
+      routeSummary: "Bangalore -> Bijapur -> Aurangabad",
+      rideStyle: "touring",
+      distanceKm: 2500,
+      maxRiders: 20,
+      status: "active",
+      startTime: "2026-12-28T00:30:00Z",
+      tags: ["highway", "multi_day"],
+      participantIds: [99],
+      stops: [
+        {
+          id: 1,
+          name: "Hebbal Flyover Meetup",
+          stopType: "meetup",
+          lat: 13.03,
+          lng: 77.59,
+          orderIndex: 1,
+          plannedArrival: "2026-12-28T00:30:00Z",
+        },
+      ],
+    },
+    {
+      id: 2,
+      creatorId: 99,
+      title: "#039 Ride to Coast — Palolem & Goa",
+      description: "Annual multi-day coastal run hitting Konkan sea highways.",
+      routeSummary: "Bangalore -> Honnavar -> Palolem Beach",
+      rideStyle: "touring",
+      distanceKm: 1100,
+      maxRiders: 15,
+      status: "planned",
+      startTime: "2027-01-23T00:00:00Z",
+      tags: ["coastal", "long_700_1200"],
+      participantIds: [99],
+      stops: [
+        {
+          id: 2,
+          name: "NICE Road Tumkur Meetup",
+          stopType: "meetup",
+          lat: 13.04,
+          lng: 77.49,
+          orderIndex: 1,
+          plannedArrival: "2027-01-23T00:00:00Z",
+        },
+        {
+          id: 3,
+          name: "Palolem Beach Camp",
+          stopType: "destination",
+          lat: 15.01,
+          lng: 74.02,
+          orderIndex: 2,
+          plannedArrival: "2027-01-23T11:30:00Z",
+        },
+      ],
+    },
+    {
+      id: 3,
+      creatorId: 99,
+      title: "Kolli Hills — The 70 Bends",
+      description: "Iconic weekend twisties climbing 70 hairpin bends.",
+      routeSummary: "Bangalore -> Salem -> Kolli Hills",
+      rideStyle: "spirited",
+      distanceKm: 500,
+      maxRiders: 12,
+      status: "completed",
+      startTime: "2025-11-15T00:00:00Z",
+      tags: ["ghats", "medium_300_700"],
+      participantIds: [99],
+      stops: [],
     },
   ];
 
@@ -174,6 +254,47 @@ export async function installMockRidePulseApi(page: Page) {
     };
   }
 
+  function buildRideSummary(ride: MockRideRecord, viewerId: number | null) {
+    const host = riders.find((r) => r.id === ride.creatorId);
+    return {
+      id: ride.id,
+      creatorId: ride.creatorId,
+      hostUsername: host?.username ?? "rider",
+      hostAvatarUrl: host?.avatarUrl ?? null,
+      title: ride.title,
+      description: ride.description,
+      routeSummary: ride.routeSummary,
+      rideStyle: ride.rideStyle,
+      distanceKm: ride.distanceKm,
+      maxRiders: ride.maxRiders,
+      participantCount: ride.participantIds.length,
+      stopCount: ride.stops.length,
+      joinedByMe: viewerId !== null && ride.participantIds.includes(viewerId),
+      status: ride.status,
+      startTime: ride.startTime,
+      tags: ride.tags,
+    };
+  }
+
+  function buildRideDetail(ride: MockRideRecord, viewerId: number | null) {
+    return {
+      ride: buildRideSummary(ride, viewerId),
+      participants: ride.participantIds
+        .map((id) => riders.find((r) => r.id === id))
+        .filter((r): r is MockRiderRecord => Boolean(r))
+        .map((r) => ({
+          riderId: r.id,
+          username: r.username,
+          displayName: r.displayName,
+          avatarUrl: r.avatarUrl,
+          bikeModel: r.bikeModel,
+          role: r.id === ride.creatorId ? "host" : "rider",
+          joinedAt: r.createdAt,
+        })),
+      stops: ride.stops,
+    };
+  }
+
   function findRiderFromAuthHeader(authHeader: string | undefined) {
     if (!authHeader?.startsWith("Bearer mock-jwt-rider-")) return null;
     const id = Number(authHeader.replace("Bearer mock-jwt-rider-", ""));
@@ -186,6 +307,7 @@ export async function installMockRidePulseApi(page: Page) {
     const path = url.pathname;
     const method = req.method();
     const authHeader = req.headers()["authorization"];
+    const caller = findRiderFromAuthHeader(authHeader);
 
     if (path === "/api/health" && method === "GET") {
       return route.fulfill({
@@ -209,7 +331,6 @@ export async function installMockRidePulseApi(page: Page) {
     }
 
     if (path.startsWith("/api/preferences/") && path.endsWith("/options") && method === "POST") {
-      const caller = findRiderFromAuthHeader(authHeader);
       if (!caller) {
         return route.fulfill({
           status: 401,
@@ -242,16 +363,107 @@ export async function installMockRidePulseApi(page: Page) {
     if (path === "/api/rides" && method === "GET") {
       const status = url.searchParams.get("status") || "all";
       const optionCode = url.searchParams.get("optionCode") || "";
-      const filtered = rides.filter((r) => {
-        if (status !== "all" && r.status !== status) return false;
-        if (optionCode && !r.tags.includes(optionCode)) return false;
-        return true;
-      });
+      const filtered = rides
+        .filter((r) => {
+          if (status !== "all" && r.status !== status) return false;
+          if (optionCode && !r.tags.includes(optionCode)) return false;
+          return true;
+        })
+        .map((r) => buildRideSummary(r, caller?.id ?? null));
       return route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify(filtered),
       });
+    }
+
+    if (path === "/api/rides" && method === "POST") {
+      if (!caller) {
+        return route.fulfill({ status: 401, body: "{}" });
+      }
+      const body = req.postDataJSON() as {
+        title: string;
+        description?: string;
+        routeSummary: string;
+        rideStyle: string;
+        distanceKm: number | null;
+        maxRiders: number | null;
+        startTime: string;
+        optionIds: number[];
+        stops: Array<{ name: string; stopType: string }>;
+      };
+      const tagCodes: string[] = [];
+      for (const cat of categories) {
+        for (const opt of cat.options) {
+          if (body.optionIds.includes(opt.id)) tagCodes.push(opt.code);
+        }
+      }
+      const newRide: MockRideRecord = {
+        id: nextRideId++,
+        creatorId: caller.id,
+        title: body.title,
+        description: body.description ?? null,
+        routeSummary: body.routeSummary,
+        rideStyle: body.rideStyle,
+        distanceKm: body.distanceKm,
+        maxRiders: body.maxRiders,
+        status: "planned",
+        startTime: body.startTime,
+        tags: tagCodes,
+        participantIds: [caller.id],
+        stops: body.stops.map((s, idx) => ({
+          id: nextStopId++,
+          name: s.name,
+          stopType: s.stopType,
+          lat: 12.97,
+          lng: 77.59,
+          orderIndex: idx + 1,
+          plannedArrival: null,
+        })),
+      };
+      rides.unshift(newRide);
+      return route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify(buildRideDetail(newRide, caller.id)),
+      });
+    }
+
+    const rideDetailMatch = path.match(/^\/api\/rides\/(\d+)$/);
+    if (rideDetailMatch && method === "GET") {
+      const ride = rides.find((r) => r.id === Number(rideDetailMatch[1]));
+      if (!ride) return route.fulfill({ status: 404, body: "{}" });
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(buildRideDetail(ride, caller?.id ?? null)),
+      });
+    }
+
+    const rideJoinMatch = path.match(/^\/api\/rides\/(\d+)\/join$/);
+    if (rideJoinMatch) {
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
+      const ride = rides.find((r) => r.id === Number(rideJoinMatch[1]));
+      if (!ride) return route.fulfill({ status: 404, body: "{}" });
+
+      if (method === "POST") {
+        if (!ride.participantIds.includes(caller.id)) {
+          ride.participantIds.push(caller.id);
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(buildRideDetail(ride, caller.id)),
+        });
+      }
+      if (method === "DELETE") {
+        ride.participantIds = ride.participantIds.filter((id) => id !== caller.id);
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(buildRideDetail(ride, caller.id)),
+        });
+      }
     }
 
     if (path === "/api/auth/google" && method === "POST") {
@@ -342,7 +554,6 @@ export async function installMockRidePulseApi(page: Page) {
           }),
         });
       }
-      const caller = findRiderFromAuthHeader(authHeader);
       const taken =
         reservedHandles.has(candidate.toLowerCase()) ||
         riders.some(
@@ -363,10 +574,7 @@ export async function installMockRidePulseApi(page: Page) {
     }
 
     if (path === "/api/riders/me" && method === "GET") {
-      const caller = findRiderFromAuthHeader(authHeader);
-      if (!caller) {
-        return route.fulfill({ status: 401, body: "{}" });
-      }
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -375,10 +583,7 @@ export async function installMockRidePulseApi(page: Page) {
     }
 
     if (path === "/api/riders/me" && method === "PUT") {
-      const caller = findRiderFromAuthHeader(authHeader);
-      if (!caller) {
-        return route.fulfill({ status: 401, body: "{}" });
-      }
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
       const body = req.postDataJSON() as {
         username: string;
         displayName: string;
@@ -397,10 +602,7 @@ export async function installMockRidePulseApi(page: Page) {
     }
 
     if (path === "/api/riders/me/preferences" && method === "PUT") {
-      const caller = findRiderFromAuthHeader(authHeader);
-      if (!caller) {
-        return route.fulfill({ status: 401, body: "{}" });
-      }
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
       const body = req.postDataJSON() as { optionIds: number[] };
       caller.optionIds = body.optionIds;
       return route.fulfill({
