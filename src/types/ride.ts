@@ -1,5 +1,7 @@
 export type RideStatus = "planned" | "active" | "completed" | "cancelled";
 
+export type TripFilterTab = "all" | "active" | "planned" | "completed";
+
 export interface RideSummary {
   id: string;
   title: string;
@@ -13,6 +15,6 @@ export interface RideSummary {
 }
 
 export interface ListRidesParams {
-  status?: RideStatus;
+  status?: TripFilterTab;
   optionCode?: string;
 }

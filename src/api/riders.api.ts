@@ -1,51 +1,80 @@
-import { apiRequest } from "@/api/client";
+import { baseApi } from "@/api/client";
 import type { UpdateRiderPreferencesPayload } from "@/types/preference";
 import type {
   RiderPreference,
   RiderProfile,
   UpdateRiderPayload,
+  UsernameAvailabilityResponse,
 } from "@/types/rider";
 
-export function fetchCurrentRider(
-  token: string,
-  signal?: AbortSignal
-): Promise<RiderProfile> {
-  return apiRequest<RiderProfile>("/api/riders/me", {
-    method: "GET",
-    token,
-    signal,
-  });
-}
+export const ridersApi = baseApi.injectEndpoints({
+  endpoints: (build) => ({
+    getCurrentRider: build.query<RiderProfile, void>({
+      query: () => "/api/riders/me",
+      providesTags: ["Rider"],
+    }),
+    checkUsernameAvailability: build.query<UsernameAvailabilityResponse, string>({
+      query: (username) =>
+        `/api/riders/check-username?username=${encodeURIComponent(username.trim())}`,
+    }),
+    updateCurrentRider: build.mutation<RiderProfile, UpdateRiderPayload>({
+      query: (body) => ({
+        url: "/api/riders/me",
+        method: "PUT",
+        body,
+      }),
+      async onQueryStarted(patch, { dispatch, queryFulfilled }) {
+        // Optimistic UI update for zero-latency profile & avatar edits
+        const patchResult = dispatch(
+          ridersApi.util.updateQueryData("getCurrentRider", undefined, (draft) => {
+            draft.username = patch.username;
+            draft.displayName = patch.displayName || null;
+            draft.avatarUrl = patch.avatarUrl;
+            draft.bikeModel = patch.bikeModel || null;
+          })
+        );
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            ridersApi.util.upsertQueryData("getCurrentRider", undefined, data)
+          );
+        } catch {
+          patchResult.undo();
+        }
+      },
+    }),
+    replaceCurrentRiderPreferences: build.mutation<
+      RiderPreference[],
+      UpdateRiderPreferencesPayload
+    >({
+      query: (body) => ({
+        url: "/api/riders/me/preferences",
+        method: "PUT",
+        body,
+      }),
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data: updatedPrefs } = await queryFulfilled;
+          dispatch(
+            ridersApi.util.updateQueryData("getCurrentRider", undefined, (draft) => {
+              draft.preferences = updatedPrefs;
+              if (updatedPrefs.length > 0) {
+                draft.onboardingCompleted = true;
+              }
+            })
+          );
+        } catch {
+          // Handled by caller
+        }
+      },
+    }),
+  }),
+  overrideExisting: false,
+});
 
-export function updateCurrentRider(
-  token: string,
-  payload: UpdateRiderPayload
-): Promise<RiderProfile> {
-  return apiRequest<RiderProfile>("/api/riders/me", {
-    method: "PUT",
-    token,
-    body: payload,
-  });
-}
-
-export function fetchCurrentRiderPreferences(
-  token: string,
-  signal?: AbortSignal
-): Promise<RiderPreference[]> {
-  return apiRequest<RiderPreference[]>("/api/riders/me/preferences", {
-    method: "GET",
-    token,
-    signal,
-  });
-}
-
-export function replaceCurrentRiderPreferences(
-  token: string,
-  payload: UpdateRiderPreferencesPayload
-): Promise<RiderPreference[]> {
-  return apiRequest<RiderPreference[]>("/api/riders/me/preferences", {
-    method: "PUT",
-    token,
-    body: payload,
-  });
-}
+export const {
+  useGetCurrentRiderQuery,
+  useLazyCheckUsernameAvailabilityQuery,
+  useUpdateCurrentRiderMutation,
+  useReplaceCurrentRiderPreferencesMutation,
+} = ridersApi;

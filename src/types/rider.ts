@@ -13,6 +13,7 @@ export interface RiderSummary {
   avatarUrl: string | null;
   bikeModel: string | null;
   onboardingCompleted: boolean;
+  createdAt?: string;
 }
 
 export interface RiderProfile extends RiderSummary {
@@ -22,5 +23,13 @@ export interface RiderProfile extends RiderSummary {
 export interface UpdateRiderPayload {
   username: string;
   displayName: string;
+  avatarUrl: string | null;
   bikeModel: string;
+}
+
+export interface UsernameAvailabilityResponse {
+  username: string;
+  valid: boolean;
+  available: boolean;
+  message: string;
 }
