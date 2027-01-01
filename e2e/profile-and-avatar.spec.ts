@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { installMockRidePulseApi } from "./fixtures/mockApi";
 
-test.describe("Authenticated Rider Profile, Avatar Change & Custom Preferences", () => {
+test.describe("Authenticated Rider Profile, Avatar Change & Riding Style", () => {
   test.beforeEach(async ({ page }) => {
     await installMockRidePulseApi(page);
   });
 
-  test("allows logged-in rider to change avatar, update motorcycle, and add custom Level 2 preferences", async ({
+  test("clicks navbar avatar pill to open /profile, changes avatar, updates motorcycle, and adds custom tags", async ({
     page,
   }) => {
     // Authenticate returning rider
@@ -15,29 +15,30 @@ test.describe("Authenticated Rider Profile, Avatar Change & Custom Preferences",
     );
     await expect(page).toHaveURL(/\/$/);
 
-    // Navigate to My Profile & Ride DNA
-    await page.getByRole("link", { name: "My Profile & Ride DNA" }).click();
+    // Navbar should NOT show "My Profile & Ride DNA" link — click the @soham_rides avatar pill directly
+    await expect(
+      page.getByRole("link", { name: "My Profile & Ride DNA" })
+    ).toHaveCount(0);
+    await page.getByRole("link", { name: /@soham_rides/ }).click();
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.getByText("Ghats & Hairpins")).toBeVisible();
 
-    // Open Avatar & Profile Editor
+    // Open Edit Profile & Avatar panel
     await page
-      .getByRole("button", { name: /Change Avatar & Edit Profile/ })
+      .getByRole("button", { name: /Edit Profile & Avatar/ })
       .click();
 
     // Switch avatar to Himalayan ADV emblem & update motorcycle
     await page.getByRole("button", { name: "Himalayan ADV" }).click();
     await page.getByRole("button", { name: "KTM 390 Adventure" }).click();
-    await page
-      .getByRole("button", { name: "Save Profile & Avatar" })
-      .click();
+    await page.getByRole("button", { name: "Save Changes" }).click();
 
     await expect(page.getByText("Profile & avatar updated.")).toBeVisible();
     await expect(page.getByText("KTM 390 Adventure").first()).toBeVisible();
 
-    // Open Two-Level Ride DNA Editor and add a custom Level 2 option
+    // Open Riding Style editor and add a custom tag
     await page
-      .getByRole("button", { name: /Edit Preferences & Add Tags/ })
+      .getByRole("button", { name: /Tune Style & Add Tags/ })
       .click();
 
     await page
@@ -49,8 +50,8 @@ test.describe("Authenticated Rider Profile, Avatar Change & Custom Preferences",
       page.getByRole("button", { name: "Misty Estate Switchbacks" })
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Save Ride DNA" }).click();
-    await expect(page.getByText("Ride DNA preferences updated.")).toBeVisible();
+    await page.getByRole("button", { name: "Save Riding Style" }).click();
+    await expect(page.getByText("Riding style preferences saved.")).toBeVisible();
     await expect(page.getByText("Misty Estate Switchbacks")).toBeVisible();
   });
 });

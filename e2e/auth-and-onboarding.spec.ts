@@ -56,9 +56,9 @@ test.describe("Google OAuth Redirect Fix, Login & New Rider Onboarding", () => {
       page.getByRole("link", { name: /@soham_rides/ })
     ).toBeVisible();
 
-    // Filter trips to only those matching the rider's saved Ride DNA
+    // Filter trips to only those matching the rider's saved riding style
     await page
-      .getByRole("button", { name: "Matched to My Ride DNA" })
+      .getByRole("button", { name: "Matched to My Style" })
       .click();
     await expect(page.getByText("Kolli Hills — The 70 Bends")).toBeVisible();
     await expect(page.getByText("2 DNA matches")).toBeVisible();
@@ -83,7 +83,7 @@ test.describe("Google OAuth Redirect Fix, Login & New Rider Onboarding", () => {
     await expect(page).toHaveURL(/\/onboarding$/);
     await expect(
       page.getByRole("heading", {
-        name: "Set up your RidePulse identity & Ride DNA",
+        name: "Claim your rider badge & hit the road",
       })
     ).toBeVisible();
 

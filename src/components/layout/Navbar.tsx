@@ -52,19 +52,6 @@ export function Navbar() {
             >
               Explore Trips
             </Link>
-
-            {rider ? (
-              <Link
-                href="/profile"
-                className={`rounded-xl px-3.5 py-1.5 text-sm font-medium transition ${
-                  pathname === "/profile"
-                    ? "bg-white/10 text-white"
-                    : "text-slate-400 hover:bg-white/[0.05] hover:text-white"
-                }`}
-              >
-                My Profile & Ride DNA
-              </Link>
-            ) : null}
           </div>
         </div>
 

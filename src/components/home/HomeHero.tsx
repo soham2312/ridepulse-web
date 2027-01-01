@@ -40,7 +40,7 @@ export function HomeHero({ rider, counts, isLoading = false }: HomeHeroProps) {
             <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-300">
               <Sparkles className="h-3.5 w-3.5" />
               <span>
-                Welcome back, @{rider.username} • {rider.preferences.length} Ride DNA
+                Welcome back, @{rider.username} • {rider.preferences.length} style
                 tags active
               </span>
             </div>
@@ -67,7 +67,7 @@ export function HomeHero({ rider, counts, isLoading = false }: HomeHeroProps) {
                 className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-orange-500/20 transition hover:brightness-110"
               >
                 <Settings2 className="h-4 w-4" />
-                <span>Customize Profile, Avatar &amp; Ride DNA</span>
+                <span>Edit Profile &amp; Avatar</span>
               </Link>
             ) : (
               <>

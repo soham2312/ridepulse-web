@@ -107,11 +107,11 @@ export default function OnboardingPage() {
             Final Step • Create Your Rider Profile
           </span>
           <h1 className="mt-3 font-display text-2xl font-bold text-white sm:text-3xl">
-            Set up your RidePulse identity &amp; Ride DNA
+            Claim your rider badge &amp; hit the road
           </h1>
           <p className="mt-1.5 text-sm text-slate-400">
-            Your account is created once you submit below, taking you straight to
-            all ongoing, upcoming, and completed trips.
+            Lock in your handle, bike, and riding vibe — then jump straight into live
+            and upcoming pack trips.
           </p>
         </div>
 
@@ -242,12 +242,11 @@ export default function OnboardingPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-lg font-bold text-white">
-                2. Select Your Two-Level Ride Preferences{" "}
+                2. How Do You Like to Ride?{" "}
                 <span className="text-orange-400">*</span>
               </h2>
               <p className="text-xs text-slate-400">
-                Choose at least 1 preference across terrain, distance, duration, or
-                pace.
+                Pick the roads, distances, and pace that feel like your kind of ride.
               </p>
             </div>
             <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-semibold text-emerald-300">

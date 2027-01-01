@@ -22,7 +22,7 @@ export default function SignupPage() {
     <AuthSplitShell
       badge="New Riders • Sign Up"
       headline="Claim your handle. Build your Ride DNA."
-      subtitle="Verify once with Google, customize your rider avatar & motorcycle, and pick your two-level riding preferences. Your database account is created only when you finish your profile."
+      subtitle="Verify once with Google, customize your rider avatar & motorcycle, and pick the roads you love. Your account is created only when you finish your profile."
       bullets={[
         {
           icon: <Camera className="h-5 w-5" />,
@@ -38,9 +38,9 @@ export default function SignupPage() {
         },
         {
           icon: <Sliders className="h-5 w-5" />,
-          title: "3. Two-Level Ride Preferences",
+          title: "3. Your Riding Style",
           description:
-            "Select ghats, coastal runs, distance bands, and pace to unlock personalized route matches.",
+            "Pick ghats, coastal runs, distance bands, and pace to spot your best-matched trips.",
         },
       ]}
       alternatePrompt="Already have a RidePulse profile?"
