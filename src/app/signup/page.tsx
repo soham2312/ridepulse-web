@@ -10,8 +10,7 @@ import { useAuthSession } from "@/hooks/useAuthSession";
 
 export default function SignupPage() {
   const router = useRouter();
-  const { rider, isHydrated, isAuthenticating, handleGoogleTokens } =
-    useAuthSession();
+  const { rider, isHydrated, isAuthenticating } = useAuthSession();
 
   useEffect(() => {
     if (isHydrated && rider) {
@@ -54,7 +53,6 @@ export default function SignupPage() {
         <GoogleAuthButton
           mode="signup"
           isLoading={isAuthenticating}
-          onSuccess={(tokens) => void handleGoogleTokens(tokens, "signup")}
         />
 
         {/* Guest Read-Only vs Rider Write Access Comparison */}

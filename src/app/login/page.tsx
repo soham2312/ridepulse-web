@@ -10,8 +10,7 @@ import { useAuthSession } from "@/hooks/useAuthSession";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { rider, isHydrated, isAuthenticating, handleGoogleTokens } =
-    useAuthSession();
+  const { rider, isHydrated, isAuthenticating } = useAuthSession();
 
   useEffect(() => {
     if (isHydrated && rider) {
@@ -54,7 +53,6 @@ export default function LoginPage() {
         <GoogleAuthButton
           mode="login"
           isLoading={isAuthenticating}
-          onSuccess={(tokens) => void handleGoogleTokens(tokens, "login")}
         />
 
         <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4 text-xs leading-relaxed text-slate-400">
