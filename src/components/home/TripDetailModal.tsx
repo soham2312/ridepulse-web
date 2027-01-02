@@ -26,6 +26,7 @@ import { TripChangeBanner } from "@/components/home/TripChangeBanner";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { rememberRiderIds } from "@/lib/riderDirectory";
 import type { RideParticipant } from "@/types/ride";
 
 export interface TripDetailModalProps {
@@ -262,6 +263,9 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
                       const handleParticipantClick = (
                         e: MouseEvent<HTMLAnchorElement>
                       ) => {
+                        rememberRiderIds([
+                          { username: p.username, riderId: p.riderId },
+                        ]);
                         if (
                           e.metaKey ||
                           e.ctrlKey ||
@@ -278,7 +282,7 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
                       return (
                         <Link
                           key={p.riderId}
-                          href={`/riders/${p.riderId}`}
+                          href={`/riders/${encodeURIComponent(p.username)}`}
                           onClick={handleParticipantClick}
                           className="group flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#0a0c12] p-3 text-left transition hover:border-orange-400/50 hover:bg-[#121622]"
                         >

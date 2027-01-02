@@ -17,14 +17,15 @@ import {
   ZoomIn,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { useGetRidesQuery } from "@/api/rides.api";
 import { useGetRiderProfileByIdQuery } from "@/api/riders.api";
 import { TripDetailModal } from "@/components/home/TripDetailModal";
 import { AvatarLightboxModal } from "@/components/profile/AvatarLightboxModal";
 import { RiderProfileEditor } from "@/components/profile/RiderProfileEditor";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { lookupCachedRiderId, rememberRiderIds } from "@/lib/riderDirectory";
 import type { PublicRiderProfile } from "@/types/rider";
 import type { TripFilterTab } from "@/types/ride";
 
@@ -43,10 +44,13 @@ const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   },
 };
 
-export default function PublicRiderProfileByIdPage() {
-  const params = useParams<{ riderId: string }>();
-  const parsedId = Number(params?.riderId ?? "");
-  const isValidId = Number.isInteger(parsedId) && parsedId > 0;
+export default function PublicRiderProfileByUsernamePage() {
+  const router = useRouter();
+  const params = useParams<{ username: string }>();
+  const rawParam = decodeURIComponent(params?.username ?? "").trim();
+  const isLegacyNumericParam = /^\d+$/.test(rawParam);
+  const legacyNumericId = isLegacyNumericParam ? Number(rawParam) : null;
+  const normalizedUsername = rawParam.replace(/^@/, "").toLowerCase();
 
   const { rider: currentRider, isHydrated } = useAuthSession();
   const isLoggedIn = Boolean(currentRider);
@@ -57,26 +61,71 @@ export default function PublicRiderProfileByIdPage() {
   const [activeTab, setActiveTab] = useState<TripFilterTab>("all");
   const [detailRideId, setDetailRideId] = useState<number | null>(null);
 
+  // Check zero-DB-call sources first: currentRider, localStorage directory, or legacy numeric URL
+  const immediateRiderId = useMemo(() => {
+    if (!isHydrated) return null;
+    if (legacyNumericId !== null && legacyNumericId > 0) {
+      return legacyNumericId;
+    }
+    if (!normalizedUsername) return null;
+    if (
+      currentRider &&
+      currentRider.username.toLowerCase() === normalizedUsername
+    ) {
+      return currentRider.id;
+    }
+    return lookupCachedRiderId(normalizedUsername);
+  }, [isHydrated, legacyNumericId, normalizedUsername, currentRider]);
+
+  // Only query rides feed if riderId is not yet known in memory/cache (avoids extra DB call)
+  const { data: allRides = [], isLoading: isLoadingRides } = useGetRidesQuery(
+    { status: "all" },
+    { skip: !isHydrated || Boolean(immediateRiderId) }
+  );
+
+  // Cache host mappings if fallback feed was loaded
+  useEffect(() => {
+    if (allRides.length > 0) {
+      rememberRiderIds(
+        allRides.map((r) => ({
+          username: r.hostUsername,
+          riderId: r.creatorId,
+        }))
+      );
+    }
+  }, [allRides]);
+
+  // Resolve numeric riderId so the backend DB is always queried by PK (`GET /api/riders/{riderId}`)
+  const resolvedRiderId = useMemo(() => {
+    if (immediateRiderId) return immediateRiderId;
+    if (!normalizedUsername) return null;
+
+    const hostMatch = allRides.find(
+      (r) => r.hostUsername.toLowerCase() === normalizedUsername
+    );
+    return hostMatch ? hostMatch.creatorId : null;
+  }, [immediateRiderId, normalizedUsername, allRides]);
+
   const {
     data: apiProfile,
     isLoading: isLoadingProfile,
     isError: isProfileError,
-  } = useGetRiderProfileByIdQuery(parsedId, {
-    skip: !isHydrated || !isValidId,
+  } = useGetRiderProfileByIdQuery(resolvedRiderId ?? 0, {
+    skip: !isHydrated || !resolvedRiderId,
   });
 
-  // Fallback data source if backend endpoint is still rolling out
-  const { data: allRides = [], isLoading: isLoadingFallbackRides } =
-    useGetRidesQuery(
-      { status: "all" },
-      { skip: !isHydrated || !isValidId || Boolean(apiProfile) }
-    );
+  // Replace any legacy numeric `/riders/1` URL with `/riders/<username>` so riderId is never shown in the UI
+  useEffect(() => {
+    if (isLegacyNumericParam && apiProfile?.username) {
+      router.replace(`/riders/${encodeURIComponent(apiProfile.username)}`);
+    }
+  }, [isLegacyNumericParam, apiProfile?.username, router]);
 
   const profile: PublicRiderProfile | null = useMemo(() => {
-    if (!isValidId) return null;
     if (apiProfile) return apiProfile;
+    if (!resolvedRiderId) return null;
 
-    if (currentRider && currentRider.id === parsedId) {
+    if (currentRider && currentRider.id === resolvedRiderId) {
       const ownRides = isLoggedIn
         ? allRides.filter(
             (r) => r.joinedByMe || r.creatorId === currentRider.id
@@ -94,7 +143,9 @@ export default function PublicRiderProfileByIdPage() {
       };
     }
 
-    const hostedFromFeed = allRides.filter((r) => r.creatorId === parsedId);
+    const hostedFromFeed = allRides.filter(
+      (r) => r.creatorId === resolvedRiderId
+    );
     if (hostedFromFeed.length > 0) {
       const first = hostedFromFeed[0]!;
       return {
@@ -110,7 +161,7 @@ export default function PublicRiderProfileByIdPage() {
     }
 
     return null;
-  }, [isValidId, apiProfile, currentRider, parsedId, isLoggedIn, allRides]);
+  }, [apiProfile, resolvedRiderId, currentRider, isLoggedIn, allRides]);
 
   const groupedPreferences = useMemo(() => {
     if (!isLoggedIn) return [];
@@ -161,8 +212,8 @@ export default function PublicRiderProfileByIdPage() {
 
   const isLoading =
     !isHydrated ||
-    isLoadingProfile ||
-    (isProfileError && isLoadingFallbackRides);
+    (!resolvedRiderId && isLoadingRides) ||
+    (Boolean(resolvedRiderId) && isLoadingProfile && !isProfileError);
 
   if (isLoading) {
     return (
@@ -182,7 +233,11 @@ export default function PublicRiderProfileByIdPage() {
             Rider not found
           </h1>
           <p className="mt-1.5 max-w-md text-sm text-slate-400">
-            We couldn&apos;t find a rider matching ID #{params?.riderId}.
+            We couldn&apos;t find a rider matching{" "}
+            <span className="font-mono text-slate-200">
+              @{normalizedUsername || rawParam}
+            </span>
+            .
           </p>
           <Link
             href="/"
@@ -270,7 +325,9 @@ export default function PublicRiderProfileByIdPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-500/20 bg-orange-500/[0.06] px-4 py-3 text-xs text-slate-300">
-            <span>Sign in to view @{profile.username}&apos;s rides &amp; Ride DNA.</span>
+            <span>
+              Sign in to view @{profile.username}&apos;s rides &amp; Ride DNA.
+            </span>
             <Link
               href="/login"
               className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-1.5 font-bold text-zinc-950 transition hover:bg-orange-400"
@@ -332,110 +389,114 @@ export default function PublicRiderProfileByIdPage() {
             onSaved={() => setIsEditingOwnProfile(false)}
           />
         ) : (
-        <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-center">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <button
-              type="button"
-              onClick={() => setIsAvatarEnlarged(true)}
-              title="Click to enlarge avatar"
-              className="group relative h-24 w-24 shrink-0 rounded-full focus:outline-none"
-            >
-              {profile.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={profile.avatarUrl}
-                  alt={displayTitle}
-                  className="h-24 w-24 rounded-full border-2 border-orange-400/65 object-cover shadow-2xl transition group-hover:brightness-90"
-                />
-              ) : (
-                <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-orange-400/50 bg-orange-500/15 font-display text-3xl font-bold text-orange-300 shadow-2xl">
-                  {initials}
-                </div>
-              )}
-              <span className="absolute right-0.5 bottom-0.5 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-[#090b10] text-slate-200 opacity-0 shadow-md transition group-hover:opacity-100">
-                <ZoomIn className="h-3.5 w-3.5" />
-              </span>
-            </button>
-
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                  {displayTitle}
-                </h1>
-                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/12 px-3 py-0.5 font-mono text-xs font-semibold text-emerald-300">
-                  @{profile.username}
+          <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-center">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                onClick={() => setIsAvatarEnlarged(true)}
+                title="Click to enlarge avatar"
+                className="group relative h-24 w-24 shrink-0 rounded-full focus:outline-none"
+              >
+                {profile.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={profile.avatarUrl}
+                    alt={displayTitle}
+                    className="h-24 w-24 rounded-full border-2 border-orange-400/65 object-cover shadow-2xl transition group-hover:brightness-90"
+                  />
+                ) : (
+                  <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-orange-400/50 bg-orange-500/15 font-display text-3xl font-bold text-orange-300 shadow-2xl">
+                    {initials}
+                  </div>
+                )}
+                <span className="absolute right-0.5 bottom-0.5 flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-[#090b10] text-slate-200 opacity-0 shadow-md transition group-hover:opacity-100">
+                  <ZoomIn className="h-3.5 w-3.5" />
                 </span>
-              </div>
+              </button>
 
-              <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 sm:text-sm">
-                <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
-                  <Bike className="h-4 w-4 text-orange-400" />
-                  {profile.bikeModel || "Pack Rider"}
-                </span>
-
-                {profile.createdAt ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-slate-500" />
-                    Member since{" "}
-                    {new Date(profile.createdAt).toLocaleDateString("en-US", {
-                      month: "short",
-                      year: "numeric",
-                    })}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                    {displayTitle}
+                  </h1>
+                  <span className="rounded-full border border-emerald-500/35 bg-emerald-500/12 px-3 py-0.5 font-mono text-xs font-semibold text-emerald-300">
+                    @{profile.username}
                   </span>
-                ) : null}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 sm:text-sm">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
+                    <Bike className="h-4 w-4 text-orange-400" />
+                    {profile.bikeModel || "Pack Rider"}
+                  </span>
+
+                  {profile.createdAt ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5 text-slate-500" />
+                      Member since{" "}
+                      {new Date(profile.createdAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            {/* 4-Card Rider Telemetry */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-[360px] lg:grid-cols-2">
+              <div className="rounded-2xl border border-orange-500/25 bg-orange-500/[0.07] p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-orange-300">
+                  <Compass className="h-3.5 w-3.5" />
+                  <span>Hosted</span>
+                </div>
+                <div className="mt-1 font-display text-2xl font-bold text-white">
+                  {stats.hosted}
+                </div>
+                <div className="text-[10px] text-slate-400">Pack routes led</div>
+              </div>
+
+              <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.07] p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
+                  <Flame className="h-3.5 w-3.5" />
+                  <span>Active &amp; Next</span>
+                </div>
+                <div className="mt-1 font-display text-2xl font-bold text-white">
+                  {stats.ongoing + stats.upcoming}
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  Ongoing / upcoming
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-sky-500/25 bg-sky-500/[0.07] p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-sky-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Completed</span>
+                </div>
+                <div className="mt-1 font-display text-2xl font-bold text-white">
+                  {stats.completed}
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  Logged expeditions
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
+                  <Route className="h-3.5 w-3.5 text-orange-400" />
+                  <span>Mapped KMs</span>
+                </div>
+                <div className="mt-1 font-display text-2xl font-bold text-white">
+                  {stats.totalKm.toLocaleString()}
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  Across pack rides
+                </div>
               </div>
             </div>
           </div>
-
-          {/* 4-Card Rider Telemetry */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-[360px] lg:grid-cols-2">
-            <div className="rounded-2xl border border-orange-500/25 bg-orange-500/[0.07] p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-orange-300">
-                <Compass className="h-3.5 w-3.5" />
-                <span>Hosted</span>
-              </div>
-              <div className="mt-1 font-display text-2xl font-bold text-white">
-                {stats.hosted}
-              </div>
-              <div className="text-[10px] text-slate-400">Pack routes led</div>
-            </div>
-
-            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.07] p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
-                <Flame className="h-3.5 w-3.5" />
-                <span>Active &amp; Next</span>
-              </div>
-              <div className="mt-1 font-display text-2xl font-bold text-white">
-                {stats.ongoing + stats.upcoming}
-              </div>
-              <div className="text-[10px] text-slate-400">
-                Ongoing / upcoming
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-sky-500/25 bg-sky-500/[0.07] p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-sky-300">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>Completed</span>
-              </div>
-              <div className="mt-1 font-display text-2xl font-bold text-white">
-                {stats.completed}
-              </div>
-              <div className="text-[10px] text-slate-400">Logged expeditions</div>
-            </div>
-
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
-                <Route className="h-3.5 w-3.5 text-orange-400" />
-                <span>Mapped KMs</span>
-              </div>
-              <div className="mt-1 font-display text-2xl font-bold text-white">
-                {stats.totalKm.toLocaleString()}
-              </div>
-              <div className="text-[10px] text-slate-400">Across pack rides</div>
-            </div>
-          </div>
-        </div>
         )}
       </section>
 

@@ -11,13 +11,14 @@ import {
   ZoomIn,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useGetRidesQuery } from "@/api/rides.api";
 import { useGetRiderProfileByIdQuery } from "@/api/riders.api";
 import { AvatarLightboxModal } from "@/components/profile/AvatarLightboxModal";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import { rememberRiderIds } from "@/lib/riderDirectory";
 import type { RideParticipant } from "@/types/ride";
 
 export interface RiderProfileModalProps {
@@ -34,6 +35,14 @@ export function RiderProfileModal({
   const { rider: currentRider } = useAuthSession();
   const isLoggedIn = Boolean(currentRider);
   const [isAvatarEnlarged, setIsAvatarEnlarged] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (participant) {
+      rememberRiderIds([
+        { username: participant.username, riderId: participant.riderId },
+      ]);
+    }
+  }, [participant]);
 
   const { data: apiProfile, isLoading: isLoadingProfile } =
     useGetRiderProfileByIdQuery(participant?.riderId ?? 0, {
@@ -126,7 +135,7 @@ export function RiderProfileModal({
 
               <div className="flex shrink-0 items-center gap-1.5">
                 <Link
-                  href={`/riders/${participant.riderId}`}
+                  href={`/riders/${encodeURIComponent(participant.username)}`}
                   onClick={onClose}
                   title="Open full rider profile (or right-click to open in new tab)"
                   className="rounded-xl border border-white/12 bg-white/[0.05] p-2 text-slate-300 transition hover:border-orange-400/50 hover:bg-white/[0.12] hover:text-white"
@@ -172,7 +181,7 @@ export function RiderProfileModal({
                   <span>Rides ({riderRides.length})</span>
                 </div>
                 <Link
-                  href={`/riders/${participant.riderId}`}
+                  href={`/riders/${encodeURIComponent(participant.username)}`}
                   onClick={onClose}
                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-orange-300 transition hover:text-orange-200"
                 >

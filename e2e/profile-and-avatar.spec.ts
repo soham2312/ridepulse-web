@@ -54,8 +54,9 @@ test.describe("Authenticated Rider Profile, Avatar Change & Riding Style", () =>
     await expect(page.getByText("Riding style preferences saved.")).toBeVisible();
     await expect(page.getByText("Misty Estate Switchbacks")).toBeVisible();
 
-    // Clicking "Edit My Profile" on /riders/1 opens the abstracted RiderProfileEditor directly in place
-    await page.goto("/riders/1");
+    // Clicking "Edit My Profile" on /riders/soham_rides opens the abstracted RiderProfileEditor directly in place
+    await page.goto("/riders/soham_rides");
+    await expect(page).toHaveURL(/\/riders\/soham_rides$/);
     await page.getByRole("button", { name: "Edit My Profile" }).click();
     await expect(
       page.getByRole("heading", { name: "Edit Rider Profile & Garage" })
