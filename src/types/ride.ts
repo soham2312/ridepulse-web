@@ -1,3 +1,5 @@
+import type { RideChangeSummary } from "@/types/notification";
+
 export type RideStatus = "planned" | "active" | "completed" | "cancelled";
 
 export type TripFilterTab = "all" | "active" | "planned" | "completed";
@@ -47,6 +49,8 @@ export interface RideDetailResponse {
   ride: RideSummary;
   participants: RideParticipant[];
   stops: RideStop[];
+  hostPhone?: string | null;
+  latestChange?: RideChangeSummary | null;
 }
 
 export interface CreateRideStopPayload {
@@ -67,6 +71,23 @@ export interface CreateRidePayload {
   maxRiders?: number | null;
   optionIds: number[];
   stops: CreateRideStopPayload[];
+  hostPhone?: string | null;
+}
+
+export interface UpdateRidePayload {
+  rideId: number;
+  title?: string;
+  description?: string | null;
+  routeSummary?: string;
+  rideStyle?: "chill" | "touring" | "spirited";
+  distanceKm?: number | null;
+  startTime?: string;
+  maxRiders?: number | null;
+  status?: RideStatus;
+  hostPhone?: string | null;
+  hostNote?: string | null;
+  optionIds?: number[];
+  stops?: CreateRideStopPayload[];
 }
 
 export interface ListRidesParams {

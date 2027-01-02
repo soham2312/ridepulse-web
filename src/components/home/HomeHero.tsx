@@ -79,7 +79,7 @@ export function HomeHero({
                   <span>Post a Trip</span>
                 </button>
                 <Link
-                  href="/profile"
+                  href="/profile?edit=1"
                   className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.09]"
                 >
                   <Settings2 className="h-4 w-4" />

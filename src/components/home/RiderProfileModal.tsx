@@ -15,6 +15,7 @@ import { useMemo, useState } from "react";
 import { useGetRidesQuery } from "@/api/rides.api";
 import { useGetRiderProfileByIdQuery } from "@/api/riders.api";
 import { AvatarLightboxModal } from "@/components/profile/AvatarLightboxModal";
+import { ModalPortal } from "@/components/ui/ModalPortal";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { RideParticipant } from "@/types/ride";
@@ -67,13 +68,13 @@ export function RiderProfileModal({
   const initials = displayName.replace(/^@/, "").slice(0, 2).toUpperCase();
 
   return (
-    <>
+    <ModalPortal>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`${displayName} profile`}
         onClick={onClose}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       >
         <div
           onClick={(e) => e.stopPropagation()}
@@ -236,6 +237,6 @@ export function RiderProfileModal({
         username={participant.username}
         onClose={() => setIsAvatarEnlarged(false)}
       />
-    </>
+    </ModalPortal>
   );
 }

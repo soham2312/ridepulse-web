@@ -1,9 +1,11 @@
 import { baseApi } from "@/api/client";
+import { ridersApi } from "@/api/riders.api";
 import type {
   CreateRidePayload,
   ListRidesParams,
   RideDetailResponse,
   RideSummary,
+  UpdateRidePayload,
 } from "@/types/ride";
 
 export const ridesApi = baseApi.injectEndpoints({
@@ -30,7 +32,70 @@ export const ridesApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            ridesApi.util.upsertQueryData("getRideDetail", data.ride.id, data)
+          );
+          dispatch(
+            ridesApi.util.updateQueryData(
+              "getRides",
+              { status: "all" },
+              (draft) => {
+                if (!draft.some((r) => r.id === data.ride.id)) {
+                  draft.unshift(data.ride);
+                }
+              }
+            )
+          );
+          dispatch(
+            ridersApi.util.updateQueryData(
+              "getRiderProfileById",
+              data.ride.creatorId,
+              (draft) => {
+                if (!draft.rides.some((r) => r.id === data.ride.id)) {
+                  draft.rides.unshift(data.ride);
+                }
+              }
+            )
+          );
+        } catch {
+          // Error handled by caller
+        }
+      },
+    }),
+    updateRide: build.mutation<RideDetailResponse, UpdateRidePayload>({
+      query: ({ rideId, ...body }) => ({
+        url: `/api/rides/${rideId}`,
+        method: "PUT",
+        body,
+      }),
       invalidatesTags: ["Rides"],
+      async onQueryStarted({ rideId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(ridesApi.util.upsertQueryData("getRideDetail", rideId, data));
+          dispatch(
+            ridesApi.util.updateQueryData(
+              "getRides",
+              { status: "all" },
+              (draft) => {
+                const idx = draft.findIndex((r) => r.id === rideId);
+                if (idx !== -1) {
+                  if (data.ride.status === "cancelled") {
+                    draft.splice(idx, 1);
+                  } else {
+                    draft[idx] = data.ride;
+                  }
+                }
+              }
+            )
+          );
+        } catch {
+          // Error handled by caller
+        }
+      },
     }),
     joinRide: build.mutation<RideDetailResponse, number>({
       query: (rideId) => ({
@@ -90,6 +155,7 @@ export const {
   useGetRidesQuery,
   useGetRideDetailQuery,
   useCreateRideMutation,
+  useUpdateRideMutation,
   useJoinRideMutation,
   useLeaveRideMutation,
 } = ridesApi;
