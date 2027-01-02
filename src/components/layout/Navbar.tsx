@@ -33,18 +33,18 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#07080c]/85 backdrop-blur-xl">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         {/* Brand + Primary Navigation */}
-        <div className="flex items-center gap-6">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-6">
           <Link
             href="/"
-            className="group flex items-center gap-2.5 focus:outline-none"
+            className="group flex shrink-0 items-center gap-2 focus:outline-none sm:gap-2.5"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-zinc-950 shadow-md shadow-orange-500/20 transition group-hover:scale-105">
-              <Compass className="h-5 w-5 stroke-[2.2]" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-zinc-950 shadow-md shadow-orange-500/20 transition group-hover:scale-105 sm:h-9 sm:w-9">
+              <Compass className="h-4 w-4 stroke-[2.2] sm:h-5 sm:w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="font-display text-base font-bold tracking-tight text-white">
+              <span className="font-display text-sm font-bold tracking-tight text-white sm:text-base">
                 Ride<span className="text-orange-400">Pulse</span>
               </span>
               <span className="hidden text-[10px] font-medium uppercase tracking-widest text-slate-400 sm:block">
@@ -68,11 +68,11 @@ export function Navbar() {
         </div>
 
         {/* Right Side: Theme Toggle + Auth Actions or Rider Pill */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
           <ThemeToggle />
 
           {isLoadingRider || (pathname === "/auth/callback" && !rider) ? (
-            <div className="h-9 w-36 animate-pulse rounded-full bg-white/[0.07]" />
+            <div className="h-9 w-28 animate-pulse rounded-full bg-white/[0.07] sm:w-36" />
           ) : rider ? (
             <>
               <NotificationBell
@@ -82,15 +82,16 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setIsPostModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow-md shadow-orange-500/20 transition hover:brightness-110"
+                aria-label="Post a Ride"
+                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-2.5 text-xs font-bold text-zinc-950 shadow-md shadow-orange-500/20 transition hover:brightness-110 sm:h-auto sm:gap-1.5 sm:px-3.5 sm:py-1.5"
               >
                 <Plus className="h-3.5 w-3.5 stroke-[2.6]" />
-                <span>Post a Ride</span>
+                <span className="hidden sm:inline">Post a Ride</span>
               </button>
 
               <Link
                 href="/profile"
-                className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#11131a] py-1 pr-3.5 pl-1.5 transition hover:border-orange-400/50 hover:bg-[#171a24]"
+                className="flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-[#11131a] py-1 pr-2.5 pl-1 transition hover:border-orange-400/50 hover:bg-[#171a24] sm:gap-2.5 sm:pr-3.5 sm:pl-1.5"
                 title="View and edit your rider profile & avatar"
               >
                 {rider.avatarUrl ? (
@@ -98,28 +99,29 @@ export function Navbar() {
                   <img
                     src={rider.avatarUrl}
                     alt={rider.displayName ?? rider.username}
-                    className="h-7 w-7 rounded-full border border-white/15 object-cover"
+                    className="h-7 w-7 shrink-0 rounded-full border border-white/15 object-cover"
                   />
                 ) : (
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500/20 text-xs font-bold text-orange-300">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500/20 text-xs font-bold text-orange-300">
                     {initials}
                   </span>
                 )}
-                <div className="flex flex-col text-left leading-tight">
-                  <span className="font-mono text-xs font-semibold text-white">
+                <div className="flex min-w-0 flex-col text-left leading-tight">
+                  <span className="max-w-[78px] truncate font-mono text-[11px] font-semibold text-white sm:max-w-[140px] sm:text-xs">
                     @{rider.username}
                   </span>
-                  <span className="hidden text-[10px] text-slate-400 sm:block">
+                  <span className="hidden max-w-[140px] truncate text-[10px] text-slate-400 md:block">
                     {rider.bikeModel || "Edit Profile"}
                   </span>
                 </div>
-                <User className="h-3.5 w-3.5 text-slate-400 sm:hidden" />
+                <User className="hidden h-3.5 w-3.5 text-slate-400" />
               </Link>
 
               <button
                 type="button"
                 onClick={signOut}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
+                aria-label="Sign Out"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white sm:h-auto sm:px-3 sm:py-1.5"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Sign Out</span>

@@ -9,6 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { rememberRiderIds } from "@/lib/riderDirectory";
 import type { RideSummary } from "@/types/ride";
 
 export interface RideCardProps {
@@ -164,8 +165,13 @@ export function RideCard({
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
           <div className="flex flex-wrap items-center gap-3 text-slate-400">
             <Link
-              href={`/riders/${ride.creatorId}`}
-              onClick={(e) => e.stopPropagation()}
+              href={`/riders/${encodeURIComponent(ride.hostUsername)}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                rememberRiderIds([
+                  { username: ride.hostUsername, riderId: ride.creatorId },
+                ]);
+              }}
               className="font-mono text-slate-300 transition hover:text-orange-300"
               title={`View @${ride.hostUsername}'s rider profile`}
             >

@@ -81,7 +81,7 @@ test.describe("Cut 2: Post a Trip, View Stops & Roster, Join & Leave", () => {
     await expect(myHostedRide.getByText("(Host)")).toBeVisible();
   });
 
-  test("Pack Roster links open minimal modal for guests, full rides modal for logged-in riders, and /riders/[riderId] on direct tab open", async ({
+  test("Pack Roster links open minimal modal for guests, full rides modal for logged-in riders, and /riders/[username] on direct tab open", async ({
     page,
   }) => {
     // 1. Logged-out guest: clicking anywhere on the card title/body opens TripDetailModal; left-clicking roster opens minimal modal
@@ -95,7 +95,7 @@ test.describe("Cut 2: Post a Trip, View Stops & Roster, Join & Leave", () => {
     await expect(detailDialog).toBeVisible();
 
     const rosterLink = detailDialog.getByRole("link", { name: /@t2w_archive/ });
-    await expect(rosterLink).toHaveAttribute("href", "/riders/99");
+    await expect(rosterLink).toHaveAttribute("href", "/riders/t2w_archive");
     await rosterLink.click();
 
     const riderModal = page.getByRole("dialog", { name: "T2W Archive profile" });
@@ -104,7 +104,7 @@ test.describe("Cut 2: Post a Trip, View Stops & Roster, Join & Leave", () => {
     await expect(riderModal.getByText(/Rides \(/)).toHaveCount(0);
     await riderModal.getByRole("button", { name: "Close rider profile" }).click();
 
-    // 2. Logged-in rider: modal shows Rides (...) list, and opening /riders/99 directly renders full profile
+    // 2. Logged-in rider: modal shows Rides (...) list, and opening /riders/t2w_archive directly renders full profile (calling DB by riderId 99)
     await page.goto(
       "/auth/callback#access_token=ya29.existing_rider&token_type=Bearer&state=login:e2e"
     );
@@ -125,8 +125,9 @@ test.describe("Cut 2: Post a Trip, View Stops & Roster, Join & Leave", () => {
     await expect(authedModal).toBeVisible();
     await expect(authedModal.getByText("Rides (3)")).toBeVisible();
 
-    // Simulating opening /riders/99 in another tab renders the full-window profile
-    await page.goto("/riders/99");
+    // Simulating opening /riders/t2w_archive in another tab renders the full-window profile
+    await page.goto("/riders/t2w_archive");
+    await expect(page).toHaveURL(/\/riders\/t2w_archive$/);
     await expect(
       page.getByRole("heading", { name: "T2W Archive" })
     ).toBeVisible();

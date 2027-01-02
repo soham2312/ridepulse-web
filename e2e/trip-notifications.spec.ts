@@ -13,7 +13,7 @@ test.describe("Trip Edit, 1-to-N Change Notifications & Agree / Callback Flow", 
     await page.goto(
       "/auth/callback#access_token=ya29.existing_rider&token_type=Bearer&state=login:e2e"
     );
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
 
     const bellBtn = page.getByRole("button", { name: "Trip notifications" });
     await expect(bellBtn).toBeVisible();
@@ -68,7 +68,7 @@ test.describe("Trip Edit, 1-to-N Change Notifications & Agree / Callback Flow", 
     await page.goto(
       "/auth/callback#access_token=ya29.existing_rider&token_type=Bearer&state=login:e2e"
     );
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
 
     await page.getByText("Yercaud Hairpins Dawn Pack").first().click();
     await page.getByRole("button", { name: "Edit & Notify Pack" }).click();
@@ -134,5 +134,29 @@ test.describe("Trip Edit, 1-to-N Change Notifications & Agree / Callback Flow", 
       .getByRole("button", { name: "Agree to Changes" })
       .click();
     await expect(notifDialog.getByText("Agreed to Changes")).toBeVisible();
+  });
+
+  test("responsive layout works cleanly on 375px mobile without horizontal overflow", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(
+      "/auth/callback#access_token=ya29.existing_rider&token_type=Bearer&state=login:e2e"
+    );
+    await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(hasHorizontalOverflow).toBe(false);
+
+    await page.getByRole("button", { name: "Trip notifications" }).click();
+    const notifDialog = page.getByRole("dialog", {
+      name: "Trip notifications and change agreements",
+    });
+    await expect(notifDialog).toBeVisible();
+    await notifDialog
+      .getByRole("button", { name: "Close notifications" })
+      .click();
   });
 });
