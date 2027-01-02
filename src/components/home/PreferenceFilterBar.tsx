@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { Bike, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import type { PreferenceCategory } from "@/types/preference";
 
@@ -9,10 +9,13 @@ export interface PreferenceFilterBarProps {
   searchQuery: string;
   selectedOptionCode: string;
   onlyMatchingRiderDna: boolean;
+  onlyMyTrips: boolean;
   hasRiderDna: boolean;
+  isLoggedIn: boolean;
   onSearchChange: (query: string) => void;
   onSelectOptionCode: (code: string) => void;
   onToggleMatchRiderDna: () => void;
+  onToggleMyTrips: () => void;
   onResetFilters: () => void;
 }
 
@@ -21,10 +24,13 @@ export function PreferenceFilterBar({
   searchQuery,
   selectedOptionCode,
   onlyMatchingRiderDna,
+  onlyMyTrips,
   hasRiderDna,
+  isLoggedIn,
   onSearchChange,
   onSelectOptionCode,
   onToggleMatchRiderDna,
+  onToggleMyTrips,
   onResetFilters,
 }: PreferenceFilterBarProps) {
   const [selectedCategoryCode, setSelectedCategoryCode] = useState<string>("terrain");
@@ -35,11 +41,12 @@ export function PreferenceFilterBar({
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     Boolean(selectedOptionCode) ||
-    onlyMatchingRiderDna;
+    onlyMatchingRiderDna ||
+    onlyMyTrips;
 
   return (
     <div className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#0f1118]/90 p-5">
-      {/* Top Row: Search + Match My DNA + Clear */}
+      {/* Top Row: Search + My Trips + Match My DNA + Clear */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -53,6 +60,22 @@ export function PreferenceFilterBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isLoggedIn ? (
+            <button
+              type="button"
+              aria-pressed={onlyMyTrips}
+              onClick={onToggleMyTrips}
+              className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold transition ${
+                onlyMyTrips
+                  ? "border-orange-400 bg-orange-500/20 text-orange-200 shadow-sm shadow-orange-500/15"
+                  : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-orange-400/40 hover:text-white"
+              }`}
+            >
+              <Bike className="h-3.5 w-3.5 text-orange-400" />
+              <span>My Trips</span>
+            </button>
+          ) : null}
+
           {hasRiderDna ? (
             <button
               type="button"

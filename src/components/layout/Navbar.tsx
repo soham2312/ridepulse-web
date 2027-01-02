@@ -57,7 +57,7 @@ export function Navbar() {
 
         {/* Right Side: Auth Actions or Rider Pill */}
         <div className="flex items-center gap-2.5">
-          {isLoadingRider ? (
+          {isLoadingRider || (pathname === "/auth/callback" && !rider) ? (
             <div className="h-9 w-36 animate-pulse rounded-full bg-white/[0.07]" />
           ) : rider ? (
             <>

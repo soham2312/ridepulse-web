@@ -10,13 +10,17 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { extractApiErrorMessage } from "@/api/client";
 import {
   useGetRideDetailQuery,
   useJoinRideMutation,
   useLeaveRideMutation,
 } from "@/api/rides.api";
+import { RiderProfileModal } from "@/components/home/RiderProfileModal";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import type { RideParticipant } from "@/types/ride";
 
 export interface TripDetailModalProps {
   rideId: number;
@@ -32,7 +36,10 @@ const STOP_BADGE: Record<string, string> = {
 };
 
 export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
+  const router = useRouter();
   const { rider, notify } = useAuthSession();
+  const [selectedParticipant, setSelectedParticipant] =
+    useState<RideParticipant | null>(null);
   const { data, isLoading, isError } = useGetRideDetailQuery(rideId);
   const [joinRide, { isLoading: isJoining }] = useJoinRideMutation();
   const [leaveRide, { isLoading: isLeaving }] = useLeaveRideMutation();
@@ -63,8 +70,7 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
 
   const ride = data?.ride;
   const isHost = Boolean(rider && ride && rider.id === ride.creatorId);
-  const canJoinOrLeave =
-    ride && (ride.status === "planned" || ride.status === "active");
+  const canJoinOrLeave = ride && ride.status === "planned";
 
   return (
     <div
@@ -190,9 +196,22 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
 
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {data.participants.map((p) => (
-                  <div
+                  <button
                     key={p.riderId}
-                    className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#0a0c12] p-3"
+                    type="button"
+                    onClick={() => {
+                      if (
+                        rider &&
+                        (rider.id === p.riderId ||
+                          rider.username === p.username)
+                      ) {
+                        onClose();
+                        router.push("/profile");
+                      } else {
+                        setSelectedParticipant(p);
+                      }
+                    }}
+                    className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#0a0c12] p-3 text-left transition hover:border-orange-400/50 hover:bg-[#121622]"
                   >
                     {p.avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -223,24 +242,26 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
                         <span>{p.bikeModel || "Motorcycle"}</span>
                       </div>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
 
             {/* Footer Join / Leave Action */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-              {!rider ? (
+              {!canJoinOrLeave ? (
+                <span className="text-xs text-slate-400">
+                  {ride.status === "active"
+                    ? "This trip is currently underway — joining is closed."
+                    : "This trip has already been completed."}
+                </span>
+              ) : !rider ? (
                 <Link
                   href="/login"
                   className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-orange-400"
                 >
                   Log In with Google to Join Trip
                 </Link>
-              ) : !canJoinOrLeave ? (
-                <span className="text-xs text-slate-400">
-                  This trip has already been completed.
-                </span>
               ) : isHost ? (
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
                   <CheckCircle2 className="h-4 w-4" />
@@ -277,6 +298,11 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
           </div>
         )}
       </div>
+
+      <RiderProfileModal
+        participant={selectedParticipant}
+        onClose={() => setSelectedParticipant(null)}
+      />
     </div>
   );
 }

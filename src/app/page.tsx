@@ -30,6 +30,7 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [onlyMatchingRiderDna, setOnlyMatchingRiderDna] =
     useState<boolean>(false);
+  const [onlyMyTrips, setOnlyMyTrips] = useState<boolean>(false);
   const [isPostModalOpen, setIsPostModalOpen] = useState<boolean>(false);
   const [detailRideId, setDetailRideId] = useState<number | null>(null);
 
@@ -80,6 +81,13 @@ export default function HomePage() {
       ) {
         return false;
       }
+      if (
+        onlyMyTrips &&
+        rider &&
+        !(ride.joinedByMe || ride.creatorId === rider.id)
+      ) {
+        return false;
+      }
       if (deferredSearch) {
         const haystack = [
           ride.title,
@@ -101,6 +109,8 @@ export default function HomePage() {
     activeTab,
     selectedOptionCode,
     onlyMatchingRiderDna,
+    onlyMyTrips,
+    rider,
     riderOptionCodes,
     deferredSearch,
   ]);
@@ -109,6 +119,7 @@ export default function HomePage() {
     setSelectedOptionCode("");
     setSearchQuery("");
     setOnlyMatchingRiderDna(false);
+    setOnlyMyTrips(false);
   };
 
   return (
@@ -154,10 +165,13 @@ export default function HomePage() {
           searchQuery={searchQuery}
           selectedOptionCode={selectedOptionCode}
           onlyMatchingRiderDna={onlyMatchingRiderDna}
+          onlyMyTrips={onlyMyTrips}
           hasRiderDna={riderOptionCodes.size > 0}
+          isLoggedIn={Boolean(rider)}
           onSearchChange={setSearchQuery}
           onSelectOptionCode={setSelectedOptionCode}
           onToggleMatchRiderDna={() => setOnlyMatchingRiderDna((prev) => !prev)}
+          onToggleMyTrips={() => setOnlyMyTrips((prev) => !prev)}
           onResetFilters={resetFilters}
         />
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ENV } from "@/config/env";
 import {
   buildGoogleOAuthRedirectUrl,
@@ -19,6 +19,13 @@ export function GoogleAuthButton({
 }: GoogleAuthButtonProps) {
   const [isRedirecting, setIsRedirecting] = useState<boolean>(false);
   const [localError, setLocalError] = useState<string | null>(null);
+
+  // Warm up the backend while the rider is on /login or /signup to reduce cold-start delay on callback
+  useEffect(() => {
+    void fetch(`${ENV.API_BASE_URL}/api/health`, { mode: "cors" }).catch(
+      () => undefined
+    );
+  }, []);
 
   if (!ENV.GOOGLE_CLIENT_ID) {
     return (
