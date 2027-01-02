@@ -76,6 +76,7 @@ export const ridersApi = baseApi.injectEndpoints({
         method: "PUT",
         body,
       }),
+      invalidatesTags: ["Rider", "Rides", "FriendSuggestions"],
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           const { data: updatedPrefs } = await queryFulfilled;

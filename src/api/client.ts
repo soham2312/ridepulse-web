@@ -26,8 +26,8 @@ export const baseApi = createApi({
       return headers;
     },
   }),
-  keepUnusedDataFor: 300,
-  refetchOnFocus: false,
+  keepUnusedDataFor: 60,
+  refetchOnFocus: true,
   refetchOnReconnect: true,
   tagTypes: [
     "Rider",

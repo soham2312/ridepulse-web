@@ -97,7 +97,9 @@ export function useNotificationStream(token: string | null, enabled: boolean) {
                   | "Rides"
                   | "Friends"
                   | "FriendSuggestions"
+                  | "Rider"
                   | { type: "Rides"; id: number }
+                  | { type: "Friends"; id: number }
                 > = ["Rides"];
                 if (incoming.rideId !== null) {
                   tagsToInvalidate.push({ type: "Rides", id: incoming.rideId });
@@ -106,7 +108,14 @@ export function useNotificationStream(token: string | null, enabled: boolean) {
                   incoming.type === "FRIEND_REQUEST_RECEIVED" ||
                   incoming.type === "FRIEND_REQUEST_ACCEPTED"
                 ) {
-                  tagsToInvalidate.push("Friends", "FriendSuggestions");
+                  tagsToInvalidate.push(
+                    "Friends",
+                    { type: "Friends", id: incoming.actorRiderId },
+                    "FriendSuggestions"
+                  );
+                }
+                if (incoming.type === "TRIP_COMPLETED") {
+                  tagsToInvalidate.push("Rider", "Friends", "FriendSuggestions");
                 }
                 dispatch(baseApi.util.invalidateTags(tagsToInvalidate));
 
