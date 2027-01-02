@@ -6,7 +6,9 @@ export type NotificationType =
   | "RIDER_LEFT"
   | "FRIEND_REQUEST_RECEIVED"
   | "FRIEND_REQUEST_ACCEPTED"
-  | "TRIP_INVITE";
+  | "TRIP_INVITE"
+  | "TRIP_STARTED"
+  | "TRIP_COMPLETED";
 
 export type NotificationAgreementStatus =
   | "NONE"

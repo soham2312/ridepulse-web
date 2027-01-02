@@ -65,6 +65,7 @@ test("all 6 App Router pages, AvatarPicker, Dockerfile, and Playwright E2E specs
     "src/lib/riderDirectory.ts",
     "src/components/friends/FriendActionButton.tsx",
     "src/components/friends/InviteFriendsModal.tsx",
+    "src/components/home/CompleteRideModal.tsx",
     "src/components/home/RiderProfileModal.tsx",
     "src/components/ui/ThemeToggle.tsx",
     "src/components/auth/GoogleAuthButton.tsx",

@@ -53,7 +53,7 @@ test.describe("Friends List, Inline Request Notifications & Friend Trip Recommen
       incomingRequests: [
         {
           friendshipId: 91,
-          riderId: 1,
+          riderId: 2,
           username: "t2w_archive",
           displayName: "Tales on 2 Wheels Archive",
           avatarUrl: null,
@@ -208,7 +208,7 @@ test.describe("Friends List, Inline Request Notifications & Friend Trip Recommen
               rideTitle: null,
               changeEventId: null,
               type: "FRIEND_REQUEST_RECEIVED",
-              actorRiderId: 1,
+              actorRiderId: 2,
               actorUsername: "t2w_archive",
               actorDisplayName: "Tales on 2 Wheels Archive",
               title: "Friend request from @t2w_archive",
@@ -242,14 +242,14 @@ test.describe("Friends List, Inline Request Notifications & Friend Trip Recommen
 
     // Override /api/rides so once @t2w_archive is accepted as a friend, their hosted rides carry hostedByFriend=true
     await page.route("**/api/rides?*", async (route) => {
-      const isT2wFriend = friendsState.friends.some((f) => f.riderId === 1);
+      const isT2wFriend = friendsState.friends.some((f) => f.riderId === 2);
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify([
           {
             id: 3,
-            creatorId: 1,
+            creatorId: 2,
             hostUsername: "t2w_archive",
             hostAvatarUrl: null,
             title: "#039 Ride to Coast — Palolem & Goa",
@@ -285,6 +285,27 @@ test.describe("Friends List, Inline Request Notifications & Friend Trip Recommen
             status: "planned",
             startTime: "2027-03-20T00:30:00Z",
             tags: ["highway"],
+            hostedByFriend: false,
+            joinedFriendCount: 0,
+            joinedFriendUsernames: [],
+          },
+          {
+            id: 77,
+            creatorId: 1,
+            hostUsername: "soham_rides",
+            hostAvatarUrl: null,
+            title: "Soham's Hosted Kudremukha Run",
+            description: "Ridge loop.",
+            routeSummary: "Bangalore -> Kalasa -> Kudremukha",
+            rideStyle: "touring",
+            distanceKm: 640,
+            maxRiders: 10,
+            participantCount: 2,
+            stopCount: 1,
+            joinedByMe: true,
+            status: "active",
+            startTime: "2027-01-02T00:30:00Z",
+            tags: ["ghats"],
             hostedByFriend: false,
             joinedFriendCount: 0,
             joinedFriendUsernames: [],
@@ -371,8 +392,102 @@ test.describe("Friends List, Inline Request Notifications & Friend Trip Recommen
       page.getByText("Sent trip invite to 1 friend!")
     ).toBeVisible();
     expect(friendsState.invitedRideIds).toContain(99);
+    await page.getByRole("button", { name: "Close trip details" }).click();
+
+    // 4b. Host completes their own hosted ride via CompleteRideModal
+    let completedPayload: { actualDistanceKm?: number; completionNote?: string } | null = null;
+    await page.route("**/api/rides/77", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ride: {
+            id: 77,
+            creatorId: 1,
+            hostUsername: "soham_rides",
+            hostAvatarUrl: null,
+            title: "Soham's Hosted Kudremukha Run",
+            description: "Ridge loop.",
+            routeSummary: "Bangalore -> Kalasa -> Kudremukha",
+            rideStyle: "touring",
+            distanceKm: 640,
+            maxRiders: 10,
+            participantCount: 2,
+            stopCount: 1,
+            joinedByMe: true,
+            status: completedPayload ? "completed" : "active",
+            startTime: "2027-01-02T00:30:00Z",
+            tags: ["ghats"],
+          },
+          participants: [
+            {
+              riderId: 1,
+              username: "soham_rides",
+              displayName: "Soham",
+              avatarUrl: null,
+              bikeModel: "Shotgun 650",
+              role: "host",
+              joinedAt: "2027-01-01T08:00:00Z",
+            },
+          ],
+          stops: [],
+          hostPhone: null,
+          latestChange: null,
+        }),
+      });
+    });
+    await page.route("**/api/rides/77/complete", async (route) => {
+      completedPayload = route.request().postDataJSON() as {
+        actualDistanceKm?: number;
+        completionNote?: string;
+      };
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ride: {
+            id: 77,
+            creatorId: 1,
+            hostUsername: "soham_rides",
+            hostAvatarUrl: null,
+            title: "Soham's Hosted Kudremukha Run",
+            description: "Ridge loop.",
+            routeSummary: "Bangalore -> Kalasa -> Kudremukha",
+            rideStyle: "touring",
+            distanceKm: completedPayload.actualDistanceKm ?? 640,
+            maxRiders: 10,
+            participantCount: 2,
+            stopCount: 1,
+            joinedByMe: true,
+            status: "completed",
+            startTime: "2027-01-02T00:30:00Z",
+            tags: ["ghats"],
+          },
+          participants: [],
+          stops: [],
+          hostPhone: null,
+          latestChange: null,
+        }),
+      });
+    });
 
     // 4. Open /friends, verify @t2w_archive is in My Friends, and send request to suggested @vikram_ghats
+    await page.getByText("Soham's Hosted Kudremukha Run").click();
+    await page.getByRole("button", { name: "Complete Ride" }).click();
+    await page
+      .getByRole("dialog", { name: "Complete trip" })
+      .getByLabel("Final Distance Logged (km)")
+      .fill("655");
+    await page
+      .getByRole("dialog", { name: "Complete trip" })
+      .getByLabel("Wrap-Up Note for Pack (Optional)")
+      .fill("Everyone home safe!");
+    await page.getByRole("button", { name: "Confirm & Complete Ride" }).click();
+    await expect(
+      page.getByText("Trip Completed — logged to pack history")
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Close trip details" }).click();
+
     await page.goto("/friends");
     await expect(
       page.getByRole("heading", { name: "Riding Crew & Friends" })

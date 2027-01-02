@@ -99,3 +99,9 @@ export interface ListRidesParams {
   friendsOnly?: boolean;
   sort?: "recommended" | "default";
 }
+
+export interface CompleteRidePayload {
+  rideId: number;
+  actualDistanceKm?: number | null;
+  completionNote?: string | null;
+}

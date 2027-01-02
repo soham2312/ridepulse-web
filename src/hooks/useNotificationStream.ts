@@ -122,7 +122,9 @@ export function useNotificationStream(token: string | null, enabled: boolean) {
                         ? `@${incoming.actorUsername} accepted your friend request!`
                         : incoming.type === "TRIP_INVITE"
                         ? `@${incoming.actorUsername} invited you to join "${incoming.rideTitle ?? "a trip"}".`
-                        : incoming.type === "RIDER_JOINED" ||
+                        : incoming.type === "TRIP_STARTED" ||
+                          incoming.type === "TRIP_COMPLETED" ||
+                          incoming.type === "RIDER_JOINED" ||
                           incoming.type === "RIDER_LEFT"
                         ? incoming.message
                         : `${incoming.title} — open the notification bell to agree or request a callback.`,

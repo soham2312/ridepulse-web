@@ -68,6 +68,14 @@ const BADGE_BY_TYPE: Record<string, { label: string; badgeClass: string }> = {
     label: "Trip Invite",
     badgeClass: "border-purple-500/40 bg-purple-500/15 text-purple-300",
   },
+  TRIP_STARTED: {
+    label: "Ride Started",
+    badgeClass: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
+  },
+  TRIP_COMPLETED: {
+    label: "Trip Completed",
+    badgeClass: "border-teal-500/40 bg-teal-500/15 text-teal-300",
+  },
   TRIP_UPDATED: DEFAULT_BADGE,
 };
 
