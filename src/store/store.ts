@@ -1,11 +1,13 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { baseApi } from "@/api/client";
 import { authReducer } from "@/store/slices/authSlice";
+import { notificationsReducer } from "@/store/slices/notificationsSlice";
 
 export function makeStore() {
   return configureStore({
     reducer: {
       auth: authReducer,
+      notifications: notificationsReducer,
       [baseApi.reducerPath]: baseApi.reducer,
     },
     middleware: (getDefaultMiddleware) =>
