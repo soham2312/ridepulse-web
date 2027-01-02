@@ -93,12 +93,22 @@ export function useNotificationStream(token: string | null, enabled: boolean) {
                   )
                 );
 
-                dispatch(
-                  baseApi.util.invalidateTags([
-                    "Rides",
-                    { type: "Rides", id: incoming.rideId },
-                  ])
-                );
+                const tagsToInvalidate: Array<
+                  | "Rides"
+                  | "Friends"
+                  | "FriendSuggestions"
+                  | { type: "Rides"; id: number }
+                > = ["Rides"];
+                if (incoming.rideId !== null) {
+                  tagsToInvalidate.push({ type: "Rides", id: incoming.rideId });
+                }
+                if (
+                  incoming.type === "FRIEND_REQUEST_RECEIVED" ||
+                  incoming.type === "FRIEND_REQUEST_ACCEPTED"
+                ) {
+                  tagsToInvalidate.push("Friends", "FriendSuggestions");
+                }
+                dispatch(baseApi.util.invalidateTags(tagsToInvalidate));
 
                 dispatch(
                   setFlashMessage({
@@ -106,6 +116,15 @@ export function useNotificationStream(token: string | null, enabled: boolean) {
                     text:
                       incoming.type === "CALLBACK_REQUESTED"
                         ? `${incoming.title} — @${incoming.actorUsername} requested a callback.`
+                        : incoming.type === "FRIEND_REQUEST_RECEIVED"
+                        ? `@${incoming.actorUsername} sent you a friend request!`
+                        : incoming.type === "FRIEND_REQUEST_ACCEPTED"
+                        ? `@${incoming.actorUsername} accepted your friend request!`
+                        : incoming.type === "TRIP_INVITE"
+                        ? `@${incoming.actorUsername} invited you to join "${incoming.rideTitle ?? "a trip"}".`
+                        : incoming.type === "RIDER_JOINED" ||
+                          incoming.type === "RIDER_LEFT"
+                        ? incoming.message
                         : `${incoming.title} — open the notification bell to agree or request a callback.`,
                   })
                 );

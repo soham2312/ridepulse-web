@@ -1,6 +1,14 @@
 "use client";
 
-import { Bike, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import {
+  Bike,
+  Flame,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import type { PreferenceCategory } from "@/types/preference";
 
@@ -10,12 +18,16 @@ export interface PreferenceFilterBarProps {
   selectedOptionCode: string;
   onlyMatchingRiderDna: boolean;
   onlyMyTrips: boolean;
+  onlyFriendsTrips?: boolean;
+  recommendedSort?: boolean;
   hasRiderDna: boolean;
   isLoggedIn: boolean;
   onSearchChange: (query: string) => void;
   onSelectOptionCode: (code: string) => void;
   onToggleMatchRiderDna: () => void;
   onToggleMyTrips: () => void;
+  onToggleFriendsTrips?: () => void;
+  onToggleRecommendedSort?: () => void;
   onResetFilters: () => void;
 }
 
@@ -25,12 +37,16 @@ export function PreferenceFilterBar({
   selectedOptionCode,
   onlyMatchingRiderDna,
   onlyMyTrips,
+  onlyFriendsTrips = false,
+  recommendedSort = false,
   hasRiderDna,
   isLoggedIn,
   onSearchChange,
   onSelectOptionCode,
   onToggleMatchRiderDna,
   onToggleMyTrips,
+  onToggleFriendsTrips,
+  onToggleRecommendedSort,
   onResetFilters,
 }: PreferenceFilterBarProps) {
   const [selectedCategoryCode, setSelectedCategoryCode] = useState<string>("terrain");
@@ -42,7 +58,9 @@ export function PreferenceFilterBar({
     Boolean(searchQuery.trim()) ||
     Boolean(selectedOptionCode) ||
     onlyMatchingRiderDna ||
-    onlyMyTrips;
+    onlyMyTrips ||
+    onlyFriendsTrips ||
+    recommendedSort;
 
   return (
     <div className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#0f1118]/90 p-5">
@@ -60,6 +78,38 @@ export function PreferenceFilterBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isLoggedIn && onToggleFriendsTrips ? (
+            <button
+              type="button"
+              aria-pressed={onlyFriendsTrips}
+              onClick={onToggleFriendsTrips}
+              className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold transition ${
+                onlyFriendsTrips
+                  ? "border-sky-400 bg-sky-500/20 text-sky-200 shadow-sm shadow-sky-500/15"
+                  : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-sky-400/40 hover:text-white"
+              }`}
+            >
+              <Users className="h-3.5 w-3.5 text-sky-400" />
+              <span>Friends&apos; Trips</span>
+            </button>
+          ) : null}
+
+          {isLoggedIn && onToggleRecommendedSort ? (
+            <button
+              type="button"
+              aria-pressed={recommendedSort}
+              onClick={onToggleRecommendedSort}
+              className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold transition ${
+                recommendedSort
+                  ? "border-amber-400 bg-amber-500/20 text-amber-200 shadow-sm shadow-amber-500/15"
+                  : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-amber-400/40 hover:text-white"
+              }`}
+            >
+              <Flame className="h-3.5 w-3.5 text-amber-400" />
+              <span>Recommended</span>
+            </button>
+          ) : null}
+
           {isLoggedIn ? (
             <button
               type="button"

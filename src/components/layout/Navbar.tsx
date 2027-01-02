@@ -7,10 +7,12 @@ import {
   Plus,
   User,
   UserPlus,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useGetFriendsOverviewQuery } from "@/api/friends.api";
 import { useGetPreferencesCatalogQuery } from "@/api/preferences.api";
 import { PostRideModal } from "@/components/home/PostRideModal";
 import { TripDetailModal } from "@/components/home/TripDetailModal";
@@ -26,6 +28,11 @@ export function Navbar() {
   const { data: catalogData } = useGetPreferencesCatalogQuery(undefined, {
     skip: !isPostModalOpen,
   });
+  const { data: friendsOverview } = useGetFriendsOverviewQuery(undefined, {
+    skip: !rider,
+  });
+  const incomingFriendRequestsCount =
+    friendsOverview?.incomingRequests.length ?? 0;
 
   const initials = (rider?.displayName || rider?.username || "R")
     .slice(0, 2)
@@ -64,6 +71,24 @@ export function Navbar() {
             >
               Explore Trips
             </Link>
+            {rider ? (
+              <Link
+                href="/friends"
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-sm font-medium transition ${
+                  pathname === "/friends"
+                    ? "bg-white/10 text-white"
+                    : "text-slate-400 hover:bg-white/[0.05] hover:text-white"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>Friends</span>
+                {incomingFriendRequestsCount > 0 ? (
+                  <span className="rounded-full bg-orange-500 px-1.5 py-0.2 font-mono text-[10px] font-bold text-zinc-950">
+                    {incomingFriendRequestsCount}
+                  </span>
+                ) : null}
+              </Link>
+            ) : null}
           </div>
         </div>
 
@@ -75,6 +100,20 @@ export function Navbar() {
             <div className="h-9 w-28 animate-pulse rounded-full bg-white/[0.07] sm:w-36" />
           ) : rider ? (
             <>
+              <Link
+                href="/friends"
+                aria-label="Friends"
+                title="Riding Friends & Requests"
+                className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#11131a] text-slate-200 transition hover:border-orange-400/50 hover:bg-[#171a24] hover:text-white md:hidden"
+              >
+                <Users className="h-4 w-4" />
+                {incomingFriendRequestsCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-500 px-1 font-mono text-[10px] font-bold text-zinc-950">
+                    {incomingFriendRequestsCount}
+                  </span>
+                ) : null}
+              </Link>
+
               <NotificationBell
                 onOpenRide={(targetRideId) => setCreatedRideId(targetRideId)}
               />

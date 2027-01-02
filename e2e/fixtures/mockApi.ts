@@ -885,6 +885,42 @@ export async function installMockRidePulseApi(page: Page) {
       });
     }
 
+    if (path === "/api/friends" && method === "GET") {
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          friends: [],
+          incomingRequests: [],
+          outgoingRequests: [],
+        }),
+      });
+    }
+
+    if (path === "/api/friends/suggestions" && method === "GET") {
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([]),
+      });
+    }
+
+    const friendStatusMatch = path.match(/^\/api\/friends\/status\/(\d+)$/);
+    if (friendStatusMatch && method === "GET") {
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
+      const targetId = Number(friendStatusMatch[1]);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          targetRiderId: targetId,
+          status: caller.id === targetId ? "SELF" : "NONE",
+        }),
+      });
+    }
+
     return route.fulfill({ status: 404, body: "{}" });
   });
 }

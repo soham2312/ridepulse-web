@@ -9,17 +9,19 @@ import {
   MapPin,
   Pencil,
   Phone,
+  Send,
   Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { extractApiErrorMessage } from "@/api/client";
 import {
   useGetRideDetailQuery,
   useJoinRideMutation,
   useLeaveRideMutation,
 } from "@/api/rides.api";
+import { InviteFriendsModal } from "@/components/friends/InviteFriendsModal";
 import { EditRideModal } from "@/components/home/EditRideModal";
 import { RiderProfileModal } from "@/components/home/RiderProfileModal";
 import { TripChangeBanner } from "@/components/home/TripChangeBanner";
@@ -49,8 +51,13 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
   const [selectedParticipant, setSelectedParticipant] =
     useState<RideParticipant | null>(null);
   const [isEditingRide, setIsEditingRide] = useState<boolean>(false);
+  const [isInvitingFriends, setIsInvitingFriends] = useState<boolean>(false);
 
   const { data, isLoading, isError } = useGetRideDetailQuery(rideId);
+  const alreadyJoinedIds = useMemo(
+    () => new Set((data?.participants ?? []).map((p) => p.riderId)),
+    [data?.participants]
+  );
   const [joinRide, { isLoading: isJoining }] = useJoinRideMutation();
   const [leaveRide, { isLoading: isLeaving }] = useLeaveRideMutation();
 
@@ -86,6 +93,10 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
   const canJoinOrLeave = ride && ride.status === "planned";
   const canHostEdit =
     isHost && ride && (ride.status === "planned" || ride.status === "active");
+  const canInviteFriends =
+    Boolean(rider) &&
+    ride &&
+    (ride.status === "planned" || ride.status === "active");
   const latestChange = data?.latestChange ?? null;
 
   return (
@@ -118,6 +129,17 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {canInviteFriends ? (
+                <button
+                  type="button"
+                  onClick={() => setIsInvitingFriends(true)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-xs font-bold text-sky-300 transition hover:bg-sky-500/25 sm:px-3"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Invite Friends</span>
+                  <span className="sm:hidden">Invite</span>
+                </button>
+              ) : null}
               {canHostEdit ? (
                 <button
                   type="button"
@@ -393,6 +415,15 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
           detail={data}
           onClose={() => setIsEditingRide(false)}
           onUpdated={() => setIsEditingRide(false)}
+        />
+      ) : null}
+
+      {isInvitingFriends && ride ? (
+        <InviteFriendsModal
+          rideId={ride.id}
+          rideTitle={ride.title}
+          alreadyJoinedRiderIds={alreadyJoinedIds}
+          onClose={() => setIsInvitingFriends(false)}
         />
       ) : null}
     </ModalPortal>

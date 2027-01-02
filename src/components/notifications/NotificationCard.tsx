@@ -8,11 +8,23 @@ import {
   Loader2,
   Phone,
   PhoneCall,
+  UserCheck,
+  X,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { extractApiErrorMessage } from "@/api/client";
-import { useRespondToNotificationMutation } from "@/api/notifications.api";
+import {
+  useAcceptFriendRequestMutation,
+  useDeclineFriendRequestMutation,
+  useGetFriendshipStatusQuery,
+} from "@/api/friends.api";
+import {
+  useMarkNotificationReadMutation,
+  useRespondToNotificationMutation,
+} from "@/api/notifications.api";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { rememberRiderIds } from "@/lib/riderDirectory";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setActiveCallbackNotifId } from "@/store/slices/notificationsSlice";
 import type { FieldChange, NotificationItem } from "@/types/notification";
@@ -44,6 +56,18 @@ const BADGE_BY_TYPE: Record<string, { label: string; badgeClass: string }> = {
     label: "Rider Left",
     badgeClass: "border-slate-500/40 bg-slate-500/15 text-slate-300",
   },
+  FRIEND_REQUEST_RECEIVED: {
+    label: "Friend Request",
+    badgeClass: "border-sky-500/40 bg-sky-500/15 text-sky-300",
+  },
+  FRIEND_REQUEST_ACCEPTED: {
+    label: "New Friend",
+    badgeClass: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
+  },
+  TRIP_INVITE: {
+    label: "Trip Invite",
+    badgeClass: "border-purple-500/40 bg-purple-500/15 text-purple-300",
+  },
   TRIP_UPDATED: DEFAULT_BADGE,
 };
 
@@ -72,14 +96,65 @@ export function NotificationCard({ item, onOpenTrip }: NotificationCardProps) {
 
   const [callbackPhone, setCallbackPhone] = useState<string>("");
   const [callbackNote, setCallbackNote] = useState<string>("");
+  const [friendResolution, setFriendResolution] = useState<
+    "ACCEPTED" | "DECLINED" | null
+  >(null);
   const [respondToNotification, { isLoading: isResponding }] =
     useRespondToNotificationMutation();
+  const [markRead] = useMarkNotificationReadMutation();
+  const [acceptFriend, { isLoading: isAcceptingFriend }] =
+    useAcceptFriendRequestMutation();
+  const [declineFriend, { isLoading: isDecliningFriend }] =
+    useDeclineFriendRequestMutation();
+  const { data: liveFriendStatus } = useGetFriendshipStatusQuery(
+    item.actorRiderId,
+    { skip: item.type !== "FRIEND_REQUEST_RECEIVED" }
+  );
 
   const isCallbackFormOpen = activeCallbackId === item.id;
   const isPendingAgreement =
     item.type === "TRIP_UPDATED" && item.agreementStatus === "PENDING";
 
+  const handleAcceptFriend = async () => {
+    try {
+      await acceptFriend(item.actorRiderId).unwrap();
+      if (!item.isRead) {
+        void markRead(item.id);
+      }
+      setFriendResolution("ACCEPTED");
+      notify({
+        kind: "success",
+        text: `You and @${item.actorUsername} are now riding friends!`,
+      });
+    } catch (err) {
+      notify({
+        kind: "error",
+        text: extractApiErrorMessage(err, "Could not accept friend request."),
+      });
+    }
+  };
+
+  const handleDeclineFriend = async () => {
+    try {
+      await declineFriend(item.actorRiderId).unwrap();
+      if (!item.isRead) {
+        void markRead(item.id);
+      }
+      setFriendResolution("DECLINED");
+      notify({
+        kind: "info",
+        text: `Declined friend request from @${item.actorUsername}.`,
+      });
+    } catch (err) {
+      notify({
+        kind: "error",
+        text: extractApiErrorMessage(err, "Could not decline friend request."),
+      });
+    }
+  };
+
   const handleAgree = async () => {
+    if (item.rideId === null) return;
     try {
       await respondToNotification({
         notificationId: item.id,
@@ -102,6 +177,7 @@ export function NotificationCard({ item, onOpenTrip }: NotificationCardProps) {
   };
 
   const handleRequestCallback = async () => {
+    if (item.rideId === null) return;
     try {
       await respondToNotification({
         notificationId: item.id,
@@ -163,13 +239,28 @@ export function NotificationCard({ item, onOpenTrip }: NotificationCardProps) {
           </h3>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onOpenTrip(item)}
-          className="inline-flex min-h-[36px] shrink-0 items-center justify-center self-start rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-orange-400/50 hover:text-orange-300"
-        >
-          View Trip
-        </button>
+        {item.rideId !== null ? (
+          <button
+            type="button"
+            onClick={() => onOpenTrip(item)}
+            className="inline-flex min-h-[36px] shrink-0 items-center justify-center self-start rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-orange-400/50 hover:text-orange-300"
+          >
+            View Trip
+          </button>
+        ) : (
+          <Link
+            href={`/riders/${encodeURIComponent(item.actorUsername)}`}
+            onClick={() => {
+              rememberRiderIds([
+                { username: item.actorUsername, riderId: item.actorRiderId },
+              ]);
+              onOpenTrip(item);
+            }}
+            className="inline-flex min-h-[36px] shrink-0 items-center justify-center self-start rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-sky-400/50 hover:text-sky-300"
+          >
+            View Rider
+          </Link>
+        )}
       </div>
 
       <p className="break-words text-xs leading-relaxed text-slate-300">
@@ -227,6 +318,48 @@ export function NotificationCard({ item, onOpenTrip }: NotificationCardProps) {
               <span>Call {item.callbackPhone}</span>
             </a>
           ) : null}
+        </div>
+      ) : null}
+
+      {/* Friend Request Inline Accept / Decline Controls */}
+      {item.type === "FRIEND_REQUEST_RECEIVED" ? (
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {friendResolution === "ACCEPTED" ||
+          liveFriendStatus?.status === "FRIENDS" ? (
+            <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300">
+              <UserCheck className="h-3.5 w-3.5" />
+              <span>Friends Connected</span>
+            </span>
+          ) : friendResolution === "DECLINED" ? (
+            <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-400">
+              <span>Request Declined</span>
+            </span>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={isAcceptingFriend || isDecliningFriend}
+                onClick={() => void handleAcceptFriend()}
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow shadow-emerald-500/20 transition hover:brightness-110 disabled:opacity-50"
+              >
+                {isAcceptingFriend ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                )}
+                <span>Accept Request</span>
+              </button>
+              <button
+                type="button"
+                disabled={isAcceptingFriend || isDecliningFriend}
+                onClick={() => void handleDeclineFriend()}
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-rose-400/50 hover:text-rose-300 disabled:opacity-50"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>Decline</span>
+              </button>
+            </>
+          )}
         </div>
       ) : null}
 

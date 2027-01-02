@@ -40,6 +40,7 @@ test("RTK Query store and domain API slices exist", () => {
     "src/api/riders.api.ts",
     "src/api/preferences.api.ts",
     "src/api/rides.api.ts",
+    "src/api/friends.api.ts",
   ];
   for (const file of requiredStoreAndApiFiles) {
     assert.equal(existsSync(file), true, `${file} should exist`);
@@ -59,8 +60,11 @@ test("all 6 App Router pages, AvatarPicker, Dockerfile, and Playwright E2E specs
     "src/app/auth/callback/page.tsx",
     "src/app/onboarding/page.tsx",
     "src/app/profile/page.tsx",
+    "src/app/friends/page.tsx",
     "src/app/riders/[username]/page.tsx",
     "src/lib/riderDirectory.ts",
+    "src/components/friends/FriendActionButton.tsx",
+    "src/components/friends/InviteFriendsModal.tsx",
     "src/components/home/RiderProfileModal.tsx",
     "src/components/ui/ThemeToggle.tsx",
     "src/components/auth/GoogleAuthButton.tsx",
@@ -85,6 +89,7 @@ test("domain TypeScript type files exist per feature area and use sequential num
     "src/types/preference.ts",
     "src/types/rider.ts",
     "src/types/ride.ts",
+    "src/types/friend.ts",
   ];
   for (const file of requiredTypeFiles) {
     assert.equal(existsSync(file), true, `${file} should exist`);

@@ -18,6 +18,12 @@ export const ridesApi = baseApi.injectEndpoints({
         if (params?.optionCode) {
           searchParams.set("optionCode", params.optionCode);
         }
+        if (params?.friendsOnly) {
+          searchParams.set("friendsOnly", "true");
+        }
+        if (params?.sort && params.sort !== "default") {
+          searchParams.set("sort", params.sort);
+        }
         return `/api/rides?${searchParams.toString()}`;
       },
       providesTags: ["Rides"],
