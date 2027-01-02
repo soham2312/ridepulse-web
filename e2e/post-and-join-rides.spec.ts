@@ -34,10 +34,13 @@ test.describe("Cut 2: Post a Trip, View Stops & Roster, Join & Leave", () => {
     await expect(detailDialog.getByRole("button", { name: "Join This Ride" })).toBeVisible();
     await detailDialog.getByRole("button", { name: "Close", exact: true }).click();
 
-    // 2. Post a brand-new trip with stops
-    await page.getByRole("button", { name: "Post a Trip" }).click();
+    // 2. Post a brand-new trip from sticky Navbar "+ Post a Ride" (must portal outside backdrop-blur header so y >= 0)
+    await page.getByRole("navigation").getByRole("button", { name: "Post a Ride" }).click();
     const postDialog = page.getByRole("dialog", { name: "Post a new trip" });
     await expect(postDialog).toBeVisible();
+    const dialogBox = await postDialog.boundingBox();
+    expect(dialogBox).not.toBeNull();
+    expect(dialogBox!.y).toBeGreaterThanOrEqual(0);
 
     await postDialog
       .getByPlaceholder("e.g. Nandi Sunrise & Coffee Run")

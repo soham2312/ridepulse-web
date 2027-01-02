@@ -4,6 +4,7 @@ import { Loader2, MapPin, Plus, Trash2, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { extractApiErrorMessage } from "@/api/client";
 import { useCreateRideMutation } from "@/api/rides.api";
+import { ModalPortal } from "@/components/ui/ModalPortal";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { PreferenceCategory } from "@/types/preference";
@@ -120,17 +121,18 @@ export function PostRideModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Post a new trip"
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-    >
+    <ModalPortal>
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/12 bg-[#0f1118] shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Post a new trip"
+        onClick={onClose}
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm sm:p-6"
       >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/12 bg-[#0f1118] shadow-2xl"
+        >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.08] px-6 pt-6 pb-4 sm:px-7">
           <div>
             <h2 className="font-display text-xl font-bold text-white">
@@ -372,7 +374,8 @@ export function PostRideModal({
             </button>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

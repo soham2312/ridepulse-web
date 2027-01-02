@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect } from "react";
+import { ModalPortal } from "@/components/ui/ModalPortal";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 
 export interface AvatarLightboxModalProps {
@@ -35,13 +36,14 @@ export function AvatarLightboxModal({
   const initials = (displayName || username || "RP").slice(0, 2).toUpperCase();
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${displayName || username} avatar preview`}
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
-    >
+    <ModalPortal>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${displayName || username} avatar preview`}
+        onClick={onClose}
+        className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+      >
       <div
         onClick={(e) => e.stopPropagation()}
         className="relative flex flex-col items-center gap-4 rounded-3xl border border-white/15 bg-[#0f1118] p-8 shadow-2xl"
@@ -75,6 +77,7 @@ export function AvatarLightboxModal({
           <div className="font-mono text-xs text-emerald-300">@{username}</div>
         </div>
       </div>
-    </div>
+      </div>
+    </ModalPortal>
   );
 }

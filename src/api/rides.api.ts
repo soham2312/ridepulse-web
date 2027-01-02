@@ -1,4 +1,5 @@
 import { baseApi } from "@/api/client";
+import { ridersApi } from "@/api/riders.api";
 import type {
   CreateRidePayload,
   ListRidesParams,
@@ -30,7 +31,39 @@ export const ridesApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Rides"],
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          // Seed RideDetail & Rides caches directly from POST response (0 follow-up GET round-trips)
+          dispatch(
+            ridesApi.util.upsertQueryData("getRideDetail", data.ride.id, data)
+          );
+          dispatch(
+            ridesApi.util.updateQueryData(
+              "getRides",
+              { status: "all" },
+              (draft) => {
+                if (!draft.some((r) => r.id === data.ride.id)) {
+                  draft.unshift(data.ride);
+                }
+              }
+            )
+          );
+          dispatch(
+            ridersApi.util.updateQueryData(
+              "getRiderProfileById",
+              data.ride.creatorId,
+              (draft) => {
+                if (!draft.rides.some((r) => r.id === data.ride.id)) {
+                  draft.rides.unshift(data.ride);
+                }
+              }
+            )
+          );
+        } catch {
+          // Error handled by caller
+        }
+      },
     }),
     joinRide: build.mutation<RideDetailResponse, number>({
       query: (rideId) => ({

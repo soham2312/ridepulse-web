@@ -19,6 +19,7 @@ import {
   useLeaveRideMutation,
 } from "@/api/rides.api";
 import { RiderProfileModal } from "@/components/home/RiderProfileModal";
+import { ModalPortal } from "@/components/ui/ModalPortal";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { RideParticipant } from "@/types/ride";
@@ -78,17 +79,18 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
   const canJoinOrLeave = ride && ride.status === "planned";
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Trip details"
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-    >
+    <ModalPortal>
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/12 bg-[#0f1118] shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Trip details"
+        onClick={onClose}
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm sm:p-6"
       >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/12 bg-[#0f1118] shadow-2xl"
+        >
         {/* Fixed Header */}
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.08] px-6 pt-6 pb-4 sm:px-7">
           <div>
@@ -324,12 +326,13 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
             </div>
           </>
         )}
+        </div>
       </div>
 
       <RiderProfileModal
         participant={selectedParticipant}
         onClose={() => setSelectedParticipant(null)}
       />
-    </div>
+    </ModalPortal>
   );
 }
