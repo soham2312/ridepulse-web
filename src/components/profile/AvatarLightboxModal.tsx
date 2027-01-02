@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect } from "react";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 
 export interface AvatarLightboxModalProps {
   isOpen: boolean;
@@ -18,6 +19,8 @@ export function AvatarLightboxModal({
   username,
   onClose,
 }: AvatarLightboxModalProps) {
+  useBodyScrollLock(isOpen);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {

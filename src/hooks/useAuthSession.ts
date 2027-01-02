@@ -104,6 +104,8 @@ export function useAuthSession(): UseAuthSessionResult {
               result.rider
             )
           );
+          // Revalidate Rides & Rider queries so joinedByMe and auth-gated rider profiles refresh
+          dispatch(baseApi.util.invalidateTags(["Rides", "Rider"]));
           dispatch(
             setFlashMessage({
               kind: "success",

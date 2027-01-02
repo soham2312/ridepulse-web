@@ -1,6 +1,7 @@
 import { baseApi } from "@/api/client";
 import type { UpdateRiderPreferencesPayload } from "@/types/preference";
 import type {
+  PublicRiderProfile,
   RiderPreference,
   RiderProfile,
   UpdateRiderPayload,
@@ -12,6 +13,13 @@ export const ridersApi = baseApi.injectEndpoints({
     getCurrentRider: build.query<RiderProfile, void>({
       query: () => "/api/riders/me",
       providesTags: ["Rider"],
+    }),
+    getRiderProfileById: build.query<PublicRiderProfile, number>({
+      query: (riderId) => `/api/riders/${riderId}`,
+      providesTags: (_res, _err, riderId) => [
+        { type: "Rider", id: riderId },
+        "Rides",
+      ],
     }),
     checkUsernameAvailability: build.query<UsernameAvailabilityResponse, string>({
       query: (username) =>
@@ -74,6 +82,7 @@ export const ridersApi = baseApi.injectEndpoints({
 
 export const {
   useGetCurrentRiderQuery,
+  useGetRiderProfileByIdQuery,
   useLazyCheckUsernameAvailabilityQuery,
   useUpdateCurrentRiderMutation,
   useReplaceCurrentRiderPreferencesMutation,

@@ -82,7 +82,7 @@ export function GoogleAuthButton({
         type="button"
         onClick={handleClick}
         disabled={busy}
-        className="group relative flex w-full items-center justify-center gap-3 rounded-2xl bg-white px-5 py-3.5 text-sm font-semibold text-zinc-900 shadow-xl shadow-black/30 transition hover:bg-slate-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
+        className="group relative flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-zinc-900 shadow-xl shadow-black/20 transition hover:bg-slate-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
       >
         {busy ? (
           <>

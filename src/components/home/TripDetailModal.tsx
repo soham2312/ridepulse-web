@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowUpRight,
   Bike,
   Calendar,
   CheckCircle2,
@@ -10,8 +11,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { extractApiErrorMessage } from "@/api/client";
 import {
   useGetRideDetailQuery,
@@ -20,6 +20,7 @@ import {
 } from "@/api/rides.api";
 import { RiderProfileModal } from "@/components/home/RiderProfileModal";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { RideParticipant } from "@/types/ride";
 
 export interface TripDetailModalProps {
@@ -36,7 +37,8 @@ const STOP_BADGE: Record<string, string> = {
 };
 
 export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
-  const router = useRouter();
+  useBodyScrollLock(true);
+
   const { rider, notify } = useAuthSession();
   const [selectedParticipant, setSelectedParticipant] =
     useState<RideParticipant | null>(null);
@@ -47,7 +49,10 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
   const handleJoin = async () => {
     try {
       await joinRide(rideId).unwrap();
-      notify({ kind: "success", text: "You joined the ride! See you at meetup." });
+      notify({
+        kind: "success",
+        text: "You joined the ride! See you at meetup.",
+      });
     } catch (err) {
       notify({
         kind: "error",
@@ -77,10 +82,15 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Trip details"
+      onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/12 bg-[#0f1118] p-6 shadow-2xl sm:p-7">
-        <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/12 bg-[#0f1118] shadow-2xl"
+      >
+        {/* Fixed Header */}
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.08] px-6 pt-6 pb-4 sm:px-7">
           <div>
             <div className="text-xs font-medium text-slate-400">
               Trip Roster &amp; Planned Stops
@@ -99,156 +109,173 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
           </button>
         </div>
 
+        {/* Contained Scrollable Card Body */}
         {isLoading ? (
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-7 w-7 animate-spin text-orange-400" />
           </div>
         ) : isError || !data || !ride ? (
-          <div className="py-12 text-center text-sm text-rose-300">
+          <div className="px-6 py-12 text-center text-sm text-rose-300">
             Could not load trip details. Please close and try again.
           </div>
         ) : (
-          <div className="mt-5 space-y-6">
-            {/* Summary Info */}
-            <div className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#0a0c12] p-4">
-              {ride.routeSummary ? (
-                <div className="flex items-center gap-2 font-mono text-xs text-emerald-300">
-                  <MapPin className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>{ride.routeSummary}</span>
+          <>
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-6 py-5 sm:px-7">
+              {/* Summary Info */}
+              <div className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#0a0c12] p-4">
+                {ride.routeSummary ? (
+                  <div className="flex items-center gap-2 font-mono text-xs text-emerald-300">
+                    <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>{ride.routeSummary}</span>
+                  </div>
+                ) : null}
+                {ride.description ? (
+                  <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
+                    {ride.description}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-xs text-slate-400">
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {new Date(ride.startTime).toLocaleString()}
+                  </span>
+                  {ride.distanceKm ? <span>{ride.distanceKm} KM</span> : null}
+                  <span>
+                    {ride.participantCount}
+                    {ride.maxRiders ? `/${ride.maxRiders}` : ""} riders
+                  </span>
                 </div>
-              ) : null}
-              {ride.description ? (
-                <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
-                  {ride.description}
-                </p>
-              ) : null}
-              <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-xs text-slate-400">
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5" />
-                  {new Date(ride.startTime).toLocaleString()}
-                </span>
-                {ride.distanceKm ? <span>{ride.distanceKm} KM</span> : null}
-                <span>
-                  {ride.participantCount}
-                  {ride.maxRiders ? ` / ${ride.maxRiders}` : ""} riders
-                </span>
               </div>
-            </div>
 
-            {/* Ordered Planned Stops */}
-            <div className="space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-white">
-                <MapPin className="h-4 w-4 text-orange-400" />
-                <span>Planned Stops ({data.stops.length})</span>
-              </h3>
+              {/* Planned Stops Timeline */}
+              <div className="space-y-3">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+                  <MapPin className="h-4 w-4 text-orange-400" />
+                  <span>Planned Stops ({data.stops.length})</span>
+                </h3>
 
-              {data.stops.length === 0 ? (
-                <p className="rounded-2xl border border-white/[0.06] bg-[#0a0c12] p-4 text-xs text-slate-400">
-                  No intermediate stops added yet.
-                </p>
-              ) : (
-                <ol className="space-y-2">
-                  {data.stops.map((stop) => (
-                    <li
-                      key={stop.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#0a0c12] px-4 py-3"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 font-mono text-xs font-bold text-white">
-                          {stop.orderIndex}
-                        </span>
-                        <div>
-                          <div className="text-sm font-semibold text-white">
-                            {stop.name}
-                          </div>
-                          {stop.plannedArrival ? (
-                            <div className="font-mono text-[11px] text-slate-400">
-                              ETA:{" "}
-                              {new Date(stop.plannedArrival).toLocaleTimeString(
-                                [],
-                                { hour: "2-digit", minute: "2-digit" }
-                              )}
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
-                          STOP_BADGE[stop.stopType] ??
-                          "border-white/10 bg-white/5 text-slate-300"
-                        }`}
+                {data.stops.length === 0 ? (
+                  <p className="rounded-2xl border border-white/[0.06] bg-[#0a0c12] p-4 text-xs text-slate-400">
+                    No intermediate stops posted yet.
+                  </p>
+                ) : (
+                  <ol className="space-y-2.5">
+                    {data.stops.map((stop, index) => (
+                      <li
+                        key={stop.id}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-[#0a0c12] px-4 py-3"
                       >
-                        {stop.stopType}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-
-            {/* Joined Riders Roster */}
-            <div className="space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-white">
-                <Users className="h-4 w-4 text-emerald-400" />
-                <span>Pack Roster ({data.participants.length})</span>
-              </h3>
-
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {data.participants.map((p) => (
-                  <button
-                    key={p.riderId}
-                    type="button"
-                    onClick={() => {
-                      if (
-                        rider &&
-                        (rider.id === p.riderId ||
-                          rider.username === p.username)
-                      ) {
-                        onClose();
-                        router.push("/profile");
-                      } else {
-                        setSelectedParticipant(p);
-                      }
-                    }}
-                    className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#0a0c12] p-3 text-left transition hover:border-orange-400/50 hover:bg-[#121622]"
-                  >
-                    {p.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={p.avatarUrl}
-                        alt={p.username}
-                        className="h-9 w-9 rounded-full border border-white/15 object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-500/20 font-mono text-xs font-bold text-orange-300">
-                        {p.username.slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate font-mono text-xs font-semibold text-white">
-                          @{p.username}
-                        </span>
-                        {p.role === "host" ? (
-                          <span className="rounded bg-orange-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-orange-300">
-                            Host
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.08] font-mono text-xs font-bold text-slate-200">
+                            {index + 1}
                           </span>
-                        ) : null}
-                      </div>
-                      <div className="flex items-center gap-1 truncate text-[11px] text-slate-400">
-                        <Bike className="h-3 w-3 shrink-0" />
-                        <span>{p.bikeModel || "Motorcycle"}</span>
-                      </div>
-                    </div>
-                  </button>
-                ))}
+                          <div>
+                            <div className="text-sm font-semibold text-white">
+                              {stop.name}
+                            </div>
+                            {stop.plannedArrival ? (
+                              <div className="font-mono text-[11px] text-slate-400">
+                                ETA:{" "}
+                                {new Date(
+                                  stop.plannedArrival
+                                ).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                            STOP_BADGE[stop.stopType] ??
+                            "border-white/15 bg-white/5 text-slate-300"
+                          }`}
+                        >
+                          {stop.stopType}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+
+              {/* Joined Riders Roster -> Left-click opens modal; Right-click / Cmd+click opens /riders/[riderId] in new tab */}
+              <div className="space-y-3">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+                  <Users className="h-4 w-4 text-emerald-400" />
+                  <span>Pack Roster ({data.participants.length})</span>
+                </h3>
+
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {data.participants.map((p) => {
+                    const handleParticipantClick = (
+                      e: MouseEvent<HTMLAnchorElement>
+                    ) => {
+                      // Preserve right-click, middle-click, and Cmd/Ctrl/Shift/Alt+Click to open full profile in a new tab
+                      if (
+                        e.metaKey ||
+                        e.ctrlKey ||
+                        e.shiftKey ||
+                        e.altKey ||
+                        e.button !== 0
+                      ) {
+                        return;
+                      }
+                      e.preventDefault();
+                      setSelectedParticipant(p);
+                    };
+
+                    return (
+                      <Link
+                        key={p.riderId}
+                        href={`/riders/${p.riderId}`}
+                        onClick={handleParticipantClick}
+                        className="group flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#0a0c12] p-3 text-left transition hover:border-orange-400/50 hover:bg-[#121622]"
+                      >
+                        {p.avatarUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={p.avatarUrl}
+                            alt={p.username}
+                            className="h-9 w-9 shrink-0 rounded-full border border-white/15 object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-500/20 font-mono text-xs font-bold text-orange-300">
+                            {p.username.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate font-mono text-xs font-semibold text-white group-hover:text-orange-300">
+                              @{p.username}
+                            </span>
+                            {p.role === "host" ? (
+                              <span className="rounded bg-orange-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-orange-300">
+                                Host
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="flex items-center gap-1 truncate text-[11px] text-slate-400">
+                            <Bike className="h-3 w-3 shrink-0" />
+                            <span className="truncate">
+                              {p.bikeModel || "Motorcycle"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-500 transition group-hover:text-orange-300" />
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            {/* Footer Join / Leave Action */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+            {/* Fixed Footer Join / Leave Action */}
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-6 py-4 sm:px-7">
               {!canJoinOrLeave ? (
                 <span className="text-xs text-slate-400">
                   {ride.status === "active"
@@ -295,7 +322,7 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
                 Close
               </button>
             </div>
-          </div>
+          </>
         )}
       </div>
 

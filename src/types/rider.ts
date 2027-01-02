@@ -1,3 +1,5 @@
+import type { RideSummary } from "@/types/ride";
+
 export interface RiderPreference {
   categoryCode: string;
   categoryName: string;
@@ -18,6 +20,17 @@ export interface RiderSummary {
 
 export interface RiderProfile extends RiderSummary {
   preferences: RiderPreference[];
+}
+
+export interface PublicRiderProfile {
+  id: number;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bikeModel: string | null;
+  createdAt?: string | null;
+  preferences: RiderPreference[];
+  rides: RideSummary[];
 }
 
 export interface UpdateRiderPayload {
