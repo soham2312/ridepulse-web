@@ -29,7 +29,7 @@ export const baseApi = createApi({
   keepUnusedDataFor: 300,
   refetchOnFocus: false,
   refetchOnReconnect: true,
-  tagTypes: ["Rider", "Preferences", "Rides", "Health"],
+  tagTypes: ["Rider", "Preferences", "Rides", "Notifications", "Health"],
   endpoints: () => ({}),
 });
 

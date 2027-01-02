@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useGetPreferencesCatalogQuery } from "@/api/preferences.api";
 import { PostRideModal } from "@/components/home/PostRideModal";
 import { TripDetailModal } from "@/components/home/TripDetailModal";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useAuthSession } from "@/hooks/useAuthSession";
 
@@ -74,6 +75,10 @@ export function Navbar() {
             <div className="h-9 w-36 animate-pulse rounded-full bg-white/[0.07]" />
           ) : rider ? (
             <>
+              <NotificationBell
+                onOpenRide={(targetRideId) => setCreatedRideId(targetRideId)}
+              />
+
               <button
                 type="button"
                 onClick={() => setIsPostModalOpen(true)}
