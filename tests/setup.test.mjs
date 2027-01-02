@@ -41,10 +41,20 @@ test("RTK Query store and domain API slices exist", () => {
     "src/api/preferences.api.ts",
     "src/api/rides.api.ts",
     "src/api/friends.api.ts",
+    "src/api/events.api.ts",
+    "src/lib/normalizedEntitySync.ts",
   ];
   for (const file of requiredStoreAndApiFiles) {
     assert.equal(existsSync(file), true, `${file} should exist`);
   }
+  assert.match(
+    readFileSync("src/lib/normalizedEntitySync.ts", "utf8"),
+    /createEntityAdapter/
+  );
+  assert.match(
+    readFileSync("src/api/events.api.ts", "utf8"),
+    /onCacheEntryAdded/
+  );
 });
 
 test("all 6 App Router pages, AvatarPicker, Dockerfile, and Playwright E2E specs exist", () => {
@@ -91,6 +101,7 @@ test("domain TypeScript type files exist per feature area and use sequential num
     "src/types/rider.ts",
     "src/types/ride.ts",
     "src/types/friend.ts",
+    "src/types/event.ts",
   ];
   for (const file of requiredTypeFiles) {
     assert.equal(existsSync(file), true, `${file} should exist`);

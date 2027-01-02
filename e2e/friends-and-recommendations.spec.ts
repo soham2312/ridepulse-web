@@ -501,4 +501,59 @@ test.describe("Friends List, Inline Request Notifications & Friend Trip Recommen
       page.getByText("Friend request sent to @vikram_ghats.")
     ).toBeVisible();
   });
+
+  test("streams live server-pushed SSE domain_event updates into normalized RTK Query cache without refresh", async ({
+    page,
+  }) => {
+    await installMockRidePulseApi(page);
+
+    // Override /api/events/stream to emit a server-pushed `ride.created` domain_event from another rider
+    await page.route("**/api/events/stream", async (route) => {
+      const domainEvent = {
+        eventId: "evt-live-ride-501",
+        eventType: "ride.created",
+        entityId: 501,
+        actorRiderId: 88,
+        targetRiderId: null,
+        ride: {
+          id: 501,
+          creatorId: 88,
+          hostUsername: "live_remote_host",
+          hostAvatarUrl: null,
+          title: "Live Server-Pushed Wayanad Monsoon Run",
+          description: "Streamed via SSE onCacheEntryAdded into createEntityAdapter.",
+          routeSummary: "Bangalore -> Mysore -> Wayanad",
+          rideStyle: "touring",
+          distanceKm: 580,
+          maxRiders: 14,
+          participantCount: 1,
+          stopCount: 2,
+          joinedByMe: false,
+          status: "planned",
+          startTime: "2027-07-10T00:30:00Z",
+          tags: ["ghats"],
+        },
+        rider: null,
+        occurredAt: "2027-01-02T13:00:00Z",
+      };
+
+      const sseBody =
+        `event: connected\ndata: {"authenticated":false,"riderId":0}\n\n` +
+        `id: ${domainEvent.eventId}\nevent: domain_event\ndata: ${JSON.stringify(
+          domainEvent
+        )}\n\n`;
+
+      await route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: sseBody,
+      });
+    });
+
+    // Visit Home even as an unauthenticated guest — the live SSE domain event appears in 0ms without refresh!
+    await page.goto("/");
+    await expect(
+      page.getByText("Live Server-Pushed Wayanad Monsoon Run")
+    ).toBeVisible();
+  });
 });

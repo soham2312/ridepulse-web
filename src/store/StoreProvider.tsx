@@ -3,12 +3,21 @@
 import { setupListeners } from "@reduxjs/toolkit/query";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Provider } from "react-redux";
+import { useStreamDomainEventsQuery } from "@/api/events.api";
 import { healthApi } from "@/api/health.api";
 import { preferencesApi } from "@/api/preferences.api";
 import { ridesApi } from "@/api/rides.api";
-import { subscribeCrossTabSync } from "@/lib/crossTabSync";
+import { useAppSelector } from "@/store/hooks";
 import { hydrateAuthFromStorage } from "@/store/slices/authSlice";
 import { makeStore, type AppStore } from "@/store/store";
+
+function DomainEventStreamSubscriber() {
+  const { token, isHydrated } = useAppSelector((s) => s.auth);
+  useStreamDomainEventsQuery(token, {
+    skip: !isHydrated,
+  });
+  return null;
+}
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const storeRef = useRef<AppStore | null>(null);
@@ -20,9 +29,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const store = storeRef.current;
     if (!store) return;
 
-    // 1. Enable RTK Query refetchOnFocus / refetchOnReconnect listeners and cross-tab sync
+    // 1. Enable RTK Query network reconnect/focus listeners
     const teardownListeners = setupListeners(store.dispatch);
-    const teardownCrossTab = subscribeCrossTabSync(store.dispatch);
 
     // 2. Hydrate persisted JWT & any in-progress onboarding draft
     store.dispatch(hydrateAuthFromStorage());
@@ -39,9 +47,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     return () => {
       teardownListeners();
-      teardownCrossTab();
     };
   }, []);
 
-  return <Provider store={storeRef.current}>{children}</Provider>;
+  return (
+    <Provider store={storeRef.current}>
+      <DomainEventStreamSubscriber />
+      {children}
+    </Provider>
+  );
 }

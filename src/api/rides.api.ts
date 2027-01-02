@@ -1,5 +1,6 @@
 import { baseApi } from "@/api/client";
 import { ridersApi } from "@/api/riders.api";
+import { normalizeRidesList } from "@/lib/normalizedEntitySync";
 import type {
   CompleteRidePayload,
   CreateRidePayload,
@@ -27,6 +28,8 @@ export const ridesApi = baseApi.injectEndpoints({
         }
         return `/api/rides?${searchParams.toString()}`;
       },
+      transformResponse: (response: RideSummary[]) =>
+        normalizeRidesList(response),
       providesTags: (result) =>
         result
           ? ["Rides", ...result.map((r) => ({ type: "Rides" as const, id: r.id }))]

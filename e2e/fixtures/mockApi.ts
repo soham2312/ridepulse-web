@@ -921,6 +921,17 @@ export async function installMockRidePulseApi(page: Page) {
       });
     }
 
+    if (path === "/api/events/stream" && method === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: `event: connected\ndata: ${JSON.stringify({
+          authenticated: Boolean(caller),
+          riderId: caller?.id ?? 0,
+        })}\n\n`,
+      });
+    }
+
     return route.fulfill({ status: 404, body: "{}" });
   });
 }
