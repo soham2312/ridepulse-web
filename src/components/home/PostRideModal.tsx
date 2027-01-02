@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { extractApiErrorMessage } from "@/api/client";
 import { useCreateRideMutation } from "@/api/rides.api";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import type { PreferenceCategory } from "@/types/preference";
 import type { CreateRideStopPayload, StopType } from "@/types/ride";
 
@@ -27,6 +28,8 @@ export function PostRideModal({
   onClose,
   onCreated,
 }: PostRideModalProps) {
+  useBodyScrollLock(true);
+
   const { notify } = useAuthSession();
   const [createRide, { isLoading }] = useCreateRideMutation();
 
@@ -121,10 +124,14 @@ export function PostRideModal({
       role="dialog"
       aria-modal="true"
       aria-label="Post a new trip"
+      onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/12 bg-[#0f1118] p-6 shadow-2xl sm:p-7">
-        <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/12 bg-[#0f1118] shadow-2xl"
+      >
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.08] px-6 pt-6 pb-4 sm:px-7">
           <div>
             <h2 className="font-display text-xl font-bold text-white">
               Post a New Pack Trip
@@ -143,7 +150,11 @@ export function PostRideModal({
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-5">
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5 sm:px-7">
           {formError ? (
             <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
               {formError}
@@ -335,8 +346,9 @@ export function PostRideModal({
               </div>
             </div>
           ) : null}
+          </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-white/[0.08] pt-4">
+          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-white/[0.08] px-6 py-4 sm:px-7">
             <button
               type="button"
               onClick={onClose}

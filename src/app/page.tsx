@@ -14,16 +14,19 @@ import { useAuthSession } from "@/hooks/useAuthSession";
 import type { TripFilterTab } from "@/types/ride";
 
 export default function HomePage() {
-  const { rider } = useAuthSession();
+  const { rider, isHydrated } = useAuthSession();
   const { data: catalogData } = useGetPreferencesCatalogQuery();
   const {
     data: allRides = [],
     isLoading: isLoadingRides,
     isError: isRidesError,
     refetch: refetchRides,
-  } = useGetRidesQuery({
-    status: "all",
-  });
+  } = useGetRidesQuery(
+    {
+      status: "all",
+    },
+    { skip: !isHydrated }
+  );
 
   const [activeTab, setActiveTab] = useState<TripFilterTab>("all");
   const [selectedOptionCode, setSelectedOptionCode] = useState<string>("");

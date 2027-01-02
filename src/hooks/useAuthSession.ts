@@ -104,6 +104,8 @@ export function useAuthSession(): UseAuthSessionResult {
               result.rider
             )
           );
+          // Revalidate Rides so joinedByMe reflects the newly authenticated rider
+          dispatch(baseApi.util.invalidateTags(["Rides"]));
           dispatch(
             setFlashMessage({
               kind: "success",

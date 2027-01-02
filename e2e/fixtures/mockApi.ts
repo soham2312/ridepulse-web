@@ -573,6 +573,43 @@ export async function installMockRidePulseApi(page: Page) {
       });
     }
 
+    const publicRiderMatch = path.match(/^\/api\/riders\/public\/([^/]+)$/);
+    if (publicRiderMatch && method === "GET") {
+      const targetHandle = decodeURIComponent(publicRiderMatch[1] ?? "").trim();
+      const foundRider = riders.find(
+        (r) => r.username.toLowerCase() === targetHandle.toLowerCase()
+      );
+      if (!foundRider) {
+        return route.fulfill({
+          status: 404,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "not_found", message: "Rider not found" }),
+        });
+      }
+      const baseProfile = buildProfileResponse(foundRider);
+      const riderRides = rides
+        .filter(
+          (r) =>
+            r.creatorId === foundRider.id ||
+            r.participantIds.includes(foundRider.id)
+        )
+        .map((r) => buildRideSummary(r, caller?.id ?? null));
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: baseProfile.id,
+          username: baseProfile.username,
+          displayName: baseProfile.displayName,
+          avatarUrl: baseProfile.avatarUrl,
+          bikeModel: baseProfile.bikeModel,
+          createdAt: baseProfile.createdAt,
+          preferences: baseProfile.preferences,
+          rides: riderRides,
+        }),
+      });
+    }
+
     if (path === "/api/riders/me" && method === "GET") {
       if (!caller) return route.fulfill({ status: 401, body: "{}" });
       return route.fulfill({

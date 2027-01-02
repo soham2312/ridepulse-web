@@ -59,6 +59,7 @@ test("all 6 App Router pages, AvatarPicker, Dockerfile, and Playwright E2E specs
     "src/app/auth/callback/page.tsx",
     "src/app/onboarding/page.tsx",
     "src/app/profile/page.tsx",
+    "src/app/riders/[username]/page.tsx",
     "src/components/auth/GoogleAuthButton.tsx",
     "src/components/auth/AuthSplitShell.tsx",
     "src/components/profile/AvatarPicker.tsx",

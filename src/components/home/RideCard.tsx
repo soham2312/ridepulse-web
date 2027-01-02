@@ -8,6 +8,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import type { RideSummary } from "@/types/ride";
 
 export interface RideCardProps {
@@ -146,6 +147,13 @@ export function RideCard({
         {/* Roster & Stops Telemetry + Detail Trigger */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
           <div className="flex flex-wrap items-center gap-3 text-slate-400">
+            <Link
+              href={`/riders/${encodeURIComponent(ride.hostUsername)}`}
+              className="font-mono text-slate-300 transition hover:text-orange-300"
+              title={`View @${ride.hostUsername}'s rider profile`}
+            >
+              @{ride.hostUsername}
+            </Link>
             <span className="inline-flex items-center gap-1 font-mono">
               <Users className="h-3.5 w-3.5 text-slate-500" />
               {ride.participantCount}

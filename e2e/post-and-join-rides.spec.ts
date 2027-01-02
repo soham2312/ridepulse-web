@@ -63,4 +63,26 @@ test.describe("Cut 2: Post a Trip, View Stops & Roster, Join & Leave", () => {
       page.getByRole("dialog", { name: "Trip details" }).getByText("You are hosting this trip")
     ).toBeVisible();
   });
+
+  test("clicking a rider in Pack Roster opens their full-window /riders/[username] profile page", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const coastCard = page
+      .locator("article")
+      .filter({ hasText: "#039 Ride to Coast — Palolem & Goa" });
+    await coastCard.getByRole("button", { name: "View & Join" }).click();
+
+    const detailDialog = page.getByRole("dialog", { name: "Trip details" });
+    await expect(detailDialog).toBeVisible();
+    await detailDialog.getByRole("button", { name: /@t2w_archive/ }).click();
+
+    await expect(page).toHaveURL(/\/riders\/t2w_archive$/);
+    await expect(
+      page.getByRole("heading", { name: "T2W Archive" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Pack Expeditions & Rides" })
+    ).toBeVisible();
+  });
 });
