@@ -234,6 +234,7 @@ export default function HomePage() {
             <RideCard
               key={ride.id}
               ride={ride}
+              currentRiderId={rider?.id ?? null}
               activeOptionCode={selectedOptionCode}
               riderOptionCodes={riderOptionCodes}
               onSelectTag={setSelectedOptionCode}

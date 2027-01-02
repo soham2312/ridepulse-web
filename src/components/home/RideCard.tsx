@@ -13,6 +13,7 @@ import type { RideSummary } from "@/types/ride";
 
 export interface RideCardProps {
   ride: RideSummary;
+  currentRiderId?: number | null;
   activeOptionCode: string;
   riderOptionCodes: ReadonlySet<string>;
   onSelectTag: (optionCode: string) => void;
@@ -60,11 +61,13 @@ function formatRideDate(iso: string): string {
 
 export function RideCard({
   ride,
+  currentRiderId = null,
   activeOptionCode,
   riderOptionCodes,
   onSelectTag,
   onOpenDetail,
 }: RideCardProps) {
+  const isHost = Boolean(currentRiderId && currentRiderId === ride.creatorId);
   const statusMeta = STATUS_CONFIG[ride.status] ?? {
     label: ride.status,
     pillClass: "border-slate-600/50 bg-slate-800/80 text-slate-300",
@@ -176,7 +179,11 @@ export function RideCard({
             <span className="font-mono text-slate-500">
               {ride.stopCount} stop{ride.stopCount === 1 ? "" : "s"}
             </span>
-            {ride.joinedByMe ? (
+            {isHost ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/35 bg-orange-500/15 px-2 py-0.5 text-[11px] font-semibold text-orange-300">
+                (Host)
+              </span>
+            ) : ride.joinedByMe ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
                 <CheckCircle2 className="h-3 w-3" />
                 Joined

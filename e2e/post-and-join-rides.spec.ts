@@ -62,6 +62,20 @@ test.describe("Cut 2: Post a Trip, View Stops & Roster, Join & Leave", () => {
     await expect(
       page.getByRole("dialog", { name: "Trip details" }).getByText("You are hosting this trip")
     ).toBeVisible();
+    await page
+      .getByRole("dialog", { name: "Trip details" })
+      .getByRole("button", { name: "Close", exact: true })
+      .click();
+
+    // 3. Profile page shows "+ Post a Ride" and marks hosted trips with "(Host)"
+    await page.goto("/profile");
+    await expect(
+      page.getByRole("main").getByRole("button", { name: "Post a Ride" })
+    ).toBeVisible();
+    const myHostedRide = page
+      .getByRole("button", { name: /Nandi Sunrise & Coffee Run/ });
+    await expect(myHostedRide).toBeVisible();
+    await expect(myHostedRide.getByText("(Host)")).toBeVisible();
   });
 
   test("Pack Roster links open minimal modal for guests, full rides modal for logged-in riders, and /riders/[riderId] on direct tab open", async ({

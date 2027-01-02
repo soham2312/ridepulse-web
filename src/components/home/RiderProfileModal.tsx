@@ -201,8 +201,8 @@ export function RiderProfileModal({
                         </span>
                         <div className="flex shrink-0 items-center gap-1.5">
                           {r.creatorId === participant.riderId ? (
-                            <span className="rounded bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-orange-300">
-                              Host
+                            <span className="rounded border border-orange-500/35 bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-bold text-orange-300">
+                              (Host)
                             </span>
                           ) : null}
                           <span className="rounded bg-white/[0.07] px-1.5 py-0.5 text-[10px] uppercase text-slate-300">

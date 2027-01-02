@@ -548,13 +548,13 @@ export default function PublicRiderProfileByIdPage() {
                           {badge.label}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             isHost
-                              ? "bg-orange-500/15 text-orange-300"
-                              : "bg-white/[0.07] text-slate-300"
+                              ? "border border-orange-500/35 bg-orange-500/15 text-orange-300"
+                              : "bg-white/[0.07] uppercase text-slate-300"
                           }`}
                         >
-                          {isHost ? "Host" : "Joined"}
+                          {isHost ? "(Host)" : "Joined"}
                         </span>
                       </div>
 

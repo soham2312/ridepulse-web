@@ -4,16 +4,26 @@ import {
   Compass,
   LogIn,
   LogOut,
+  Plus,
   User,
   UserPlus,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { useGetPreferencesCatalogQuery } from "@/api/preferences.api";
+import { PostRideModal } from "@/components/home/PostRideModal";
+import { TripDetailModal } from "@/components/home/TripDetailModal";
 import { useAuthSession } from "@/hooks/useAuthSession";
 
 export function Navbar() {
   const pathname = usePathname();
   const { rider, isLoadingRider, signOut } = useAuthSession();
+  const [isPostModalOpen, setIsPostModalOpen] = useState<boolean>(false);
+  const [createdRideId, setCreatedRideId] = useState<number | null>(null);
+  const { data: catalogData } = useGetPreferencesCatalogQuery(undefined, {
+    skip: !isPostModalOpen,
+  });
 
   const initials = (rider?.displayName || rider?.username || "R")
     .slice(0, 2)
@@ -61,6 +71,15 @@ export function Navbar() {
             <div className="h-9 w-36 animate-pulse rounded-full bg-white/[0.07]" />
           ) : rider ? (
             <>
+              <button
+                type="button"
+                onClick={() => setIsPostModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow-md shadow-orange-500/20 transition hover:brightness-110"
+              >
+                <Plus className="h-3.5 w-3.5 stroke-[2.6]" />
+                <span>Post a Ride</span>
+              </button>
+
               <Link
                 href="/profile"
                 className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#11131a] py-1 pr-3.5 pl-1.5 transition hover:border-orange-400/50 hover:bg-[#171a24]"
@@ -123,6 +142,24 @@ export function Navbar() {
           )}
         </div>
       </nav>
+
+      {isPostModalOpen ? (
+        <PostRideModal
+          categories={catalogData?.categories ?? []}
+          onClose={() => setIsPostModalOpen(false)}
+          onCreated={(newRideId) => {
+            setIsPostModalOpen(false);
+            setCreatedRideId(newRideId);
+          }}
+        />
+      ) : null}
+
+      {createdRideId !== null ? (
+        <TripDetailModal
+          rideId={createdRideId}
+          onClose={() => setCreatedRideId(null)}
+        />
+      ) : null}
     </header>
   );
 }

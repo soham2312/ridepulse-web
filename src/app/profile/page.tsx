@@ -30,6 +30,7 @@ import {
   useReplaceCurrentRiderPreferencesMutation,
   useUpdateCurrentRiderMutation,
 } from "@/api/riders.api";
+import { PostRideModal } from "@/components/home/PostRideModal";
 import { TripDetailModal } from "@/components/home/TripDetailModal";
 import { AvatarLightboxModal } from "@/components/profile/AvatarLightboxModal";
 import { AvatarPicker } from "@/components/profile/AvatarPicker";
@@ -56,6 +57,7 @@ export default function ProfilePage() {
   const [isEditingProfile, setIsEditingProfile] = useState<boolean>(false);
   const [isEditingStyle, setIsEditingStyle] = useState<boolean>(false);
   const [isAvatarEnlarged, setIsAvatarEnlarged] = useState<boolean>(false);
+  const [isPostModalOpen, setIsPostModalOpen] = useState<boolean>(false);
   const [detailRideId, setDetailRideId] = useState<number | null>(null);
 
   const [username, setUsername] = useState<string>("");
@@ -438,12 +440,22 @@ export default function ProfilePage() {
             </p>
           </div>
 
-          <Link
-            href="/"
-            className="rounded-xl border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-orange-400/50 hover:text-white"
-          >
-            Explore All Trips
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsPostModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 shadow-md shadow-orange-500/20 transition hover:brightness-110"
+            >
+              <Plus className="h-3.5 w-3.5 stroke-[2.6]" />
+              <span>Post a Ride</span>
+            </button>
+            <Link
+              href="/"
+              className="rounded-xl border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-orange-400/50 hover:text-white"
+            >
+              Explore All Trips
+            </Link>
+          </div>
         </div>
 
         {isLoadingRides ? (
@@ -519,8 +531,14 @@ export default function ProfilePage() {
                             <span className="line-clamp-1 text-xs font-semibold text-white">
                               {ride.title}
                             </span>
-                            <span className="shrink-0 rounded bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
-                              {ride.creatorId === rider.id ? "Host" : "Joined"}
+                            <span
+                              className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                ride.creatorId === rider.id
+                                  ? "border border-orange-500/35 bg-orange-500/15 text-orange-300"
+                                  : "bg-white/[0.07] font-medium text-slate-300"
+                              }`}
+                            >
+                              {ride.creatorId === rider.id ? "(Host)" : "Joined"}
                             </span>
                           </div>
                           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
@@ -718,6 +736,17 @@ export default function ProfilePage() {
         username={rider.username}
         onClose={() => setIsAvatarEnlarged(false)}
       />
+
+      {isPostModalOpen ? (
+        <PostRideModal
+          categories={catalogData?.categories ?? []}
+          onClose={() => setIsPostModalOpen(false)}
+          onCreated={(newRideId) => {
+            setIsPostModalOpen(false);
+            setDetailRideId(newRideId);
+          }}
+        />
+      ) : null}
 
       {detailRideId !== null ? (
         <TripDetailModal
