@@ -1,28 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { baseApi } from "@/api/client";
 import { notificationsApi } from "@/api/notifications.api";
 import { ENV } from "@/config/env";
 import { extractSseEventsFromBuffer } from "@/lib/sseParser";
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setFlashMessage } from "@/store/slices/authSlice";
+import { setSseConnected } from "@/store/slices/notificationsSlice";
 import type { NotificationItem } from "@/types/notification";
 
 /**
  * Maintains an authenticated Server-Sent Events (SSE) stream to `/api/notifications/stream`
  * using `Authorization: Bearer <jwt>` (keeping tokens out of URLs).
- * - Instantly merges incoming `notification` events into RTK Query cache.
+ * - Syncs live connection status into Redux (`notifications.sseConnected`).
+ * - Merges incoming `notification` events into RTK Query cache in 0ms.
  * - Revalidates affected `Rides` cache entries when a trip changes or a rider responds.
- * - Automatically reconnects with backoff on transient disconnects.
  */
 export function useNotificationStream(token: string | null, enabled: boolean) {
   const dispatch = useAppDispatch();
-  const [isConnected, setIsConnected] = useState<boolean>(false);
+  const isConnected = useAppSelector((s) => s.notifications.sseConnected);
 
   useEffect(() => {
     if (!enabled || !token) {
-      setIsConnected(false);
+      dispatch(setSseConnected(false));
       return;
     }
 
@@ -53,7 +54,7 @@ export function useNotificationStream(token: string | null, enabled: boolean) {
         }
 
         attempt = 0;
-        setIsConnected(true);
+        dispatch(setSseConnected(true));
 
         const reader = res.body.getReader();
         const decoder = new TextDecoder("utf-8");
@@ -101,10 +102,7 @@ export function useNotificationStream(token: string | null, enabled: boolean) {
 
                 dispatch(
                   setFlashMessage({
-                    kind:
-                      incoming.type === "CALLBACK_REQUESTED"
-                        ? "info"
-                        : "info",
+                    kind: "info",
                     text:
                       incoming.type === "CALLBACK_REQUESTED"
                         ? `${incoming.title} — @${incoming.actorUsername} requested a callback.`
@@ -134,7 +132,7 @@ export function useNotificationStream(token: string | null, enabled: boolean) {
         // Stream ended or failed; schedule reconnect if still active
       } finally {
         if (!isCancelled) {
-          setIsConnected(false);
+          dispatch(setSseConnected(false));
           const delayMs = Math.min(15000, 2000 * Math.pow(2, attempt));
           attempt += 1;
           reconnectTimer = setTimeout(() => {
@@ -148,7 +146,7 @@ export function useNotificationStream(token: string | null, enabled: boolean) {
 
     return () => {
       isCancelled = true;
-      setIsConnected(false);
+      dispatch(setSseConnected(false));
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (currentAbort) currentAbort.abort();
     };

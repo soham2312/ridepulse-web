@@ -129,13 +129,16 @@ export function PostRideModal({
         aria-modal="true"
         aria-label="Post a new trip"
         onClick={onClose}
-        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm sm:p-6"
+        className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4 md:p-6"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/12 bg-[#0f1118] shadow-2xl"
+          className="rp-safe-pb flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/12 bg-[#0f1118] shadow-2xl sm:max-h-[86dvh] sm:max-w-2xl sm:rounded-3xl sm:pb-0 lg:max-w-3xl"
         >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.08] px-6 pt-6 pb-4 sm:px-7">
+        <div className="flex justify-center pt-2.5 sm:hidden">
+          <span className="h-1 w-10 rounded-full bg-white/20" />
+        </div>
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.08] px-4 pt-4 pb-3.5 sm:px-7 sm:pt-6 sm:pb-4">
           <div>
             <h2 className="font-display text-xl font-bold text-white">
               Post a New Pack Trip
@@ -158,7 +161,7 @@ export function PostRideModal({
           onSubmit={(e) => void handleSubmit(e)}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 py-5 sm:px-7">
+          <div className="rp-scroll-thin min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 sm:px-7 sm:py-5">
           {formError ? (
             <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
               {formError}
@@ -195,8 +198,8 @@ export function PostRideModal({
             </label>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-4">
-            <label className="block space-y-1.5 text-xs font-semibold text-slate-300 sm:col-span-2">
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-4">
+            <label className="col-span-2 block space-y-1.5 text-xs font-semibold text-slate-300">
               <span>Start Date &amp; Time</span>
               <input
                 type="datetime-local"
@@ -293,8 +296,11 @@ export function PostRideModal({
 
             <div className="space-y-2">
               {stops.map((stop, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <span className="w-5 text-center font-mono text-xs text-slate-500">
+                <div
+                  key={idx}
+                  className="flex flex-wrap items-center gap-2 sm:flex-nowrap"
+                >
+                  <span className="w-5 shrink-0 text-center font-mono text-xs text-slate-500">
                     {idx + 1}.
                   </span>
                   <select
@@ -302,7 +308,7 @@ export function PostRideModal({
                     onChange={(e) =>
                       updateStop(idx, { stopType: e.target.value as StopType })
                     }
-                    className="rounded-xl border border-white/10 bg-[#121622] px-2.5 py-2 text-xs text-slate-200 outline-none"
+                    className="min-h-[38px] rounded-xl border border-white/10 bg-[#121622] px-2.5 py-2 text-xs text-slate-200 outline-none"
                   >
                     {STOP_TYPES.map((st) => (
                       <option key={st.value} value={st.value}>
@@ -315,7 +321,7 @@ export function PostRideModal({
                     value={stop.name}
                     onChange={(e) => updateStop(idx, { name: e.target.value })}
                     placeholder="Stop name (e.g. Hebbal Shell Pump)"
-                    className="flex-1 rounded-xl border border-white/10 bg-[#121622] px-3 py-2 text-xs text-white outline-none focus:border-orange-400"
+                    className="min-h-[38px] min-w-[160px] flex-1 rounded-xl border border-white/10 bg-[#121622] px-3 py-2 text-xs text-white outline-none focus:border-orange-400"
                   />
                   {stops.length > 1 ? (
                     <button
@@ -363,18 +369,18 @@ export function PostRideModal({
           ) : null}
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-white/[0.08] px-6 py-4 sm:px-7">
+          <div className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-white/[0.08] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:px-7 sm:py-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-white/12 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/[0.06]"
+              className="min-h-[40px] w-full rounded-xl border border-white/12 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/[0.06] sm:w-auto"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-xs font-bold text-zinc-950 shadow-lg shadow-orange-500/20 transition hover:brightness-110 disabled:opacity-50"
+              className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-xs font-bold text-zinc-950 shadow-lg shadow-orange-500/20 transition hover:brightness-110 disabled:opacity-50 sm:w-auto"
             >
               {isLoading ? (
                 <>

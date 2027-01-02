@@ -201,3 +201,29 @@ html[data-theme="light"] .bg-slate-800\/80 {
 html[data-theme="light"] .bg-black\/40 {
   background-color: #e2e8f0 !important;
 }
+
+/* ==========================================================================
+   Responsive Modal, Bottom-Sheet & Safe-Area Utilities (Mobile -> Tablet -> Laptop)
+   ========================================================================== */
+.rp-safe-pb {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.rp-scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+}
+
+.rp-scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.rp-scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+
+.rp-scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
