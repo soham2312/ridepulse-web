@@ -5,21 +5,27 @@ import {
   Bike,
   Calendar,
   CheckCircle2,
+  Flag,
   Loader2,
   MapPin,
   Pencil,
   Phone,
+  Play,
+  Send,
   Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { extractApiErrorMessage } from "@/api/client";
 import {
   useGetRideDetailQuery,
   useJoinRideMutation,
   useLeaveRideMutation,
+  useStartRideMutation,
 } from "@/api/rides.api";
+import { InviteFriendsModal } from "@/components/friends/InviteFriendsModal";
+import { CompleteRideModal } from "@/components/home/CompleteRideModal";
 import { EditRideModal } from "@/components/home/EditRideModal";
 import { RiderProfileModal } from "@/components/home/RiderProfileModal";
 import { TripChangeBanner } from "@/components/home/TripChangeBanner";
@@ -49,10 +55,32 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
   const [selectedParticipant, setSelectedParticipant] =
     useState<RideParticipant | null>(null);
   const [isEditingRide, setIsEditingRide] = useState<boolean>(false);
+  const [isInvitingFriends, setIsInvitingFriends] = useState<boolean>(false);
+  const [isCompletingRide, setIsCompletingRide] = useState<boolean>(false);
 
   const { data, isLoading, isError } = useGetRideDetailQuery(rideId);
+  const alreadyJoinedIds = useMemo(
+    () => new Set((data?.participants ?? []).map((p) => p.riderId)),
+    [data?.participants]
+  );
   const [joinRide, { isLoading: isJoining }] = useJoinRideMutation();
   const [leaveRide, { isLoading: isLeaving }] = useLeaveRideMutation();
+  const [startRide, { isLoading: isStarting }] = useStartRideMutation();
+
+  const handleStartRide = async () => {
+    try {
+      await startRide(rideId).unwrap();
+      notify({
+        kind: "success",
+        text: "Ride is now ongoing! Live rollout alert sent to the pack.",
+      });
+    } catch (err) {
+      notify({
+        kind: "error",
+        text: extractApiErrorMessage(err, "Could not start this ride."),
+      });
+    }
+  };
 
   const handleJoin = async () => {
     try {
@@ -86,6 +114,10 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
   const canJoinOrLeave = ride && ride.status === "planned";
   const canHostEdit =
     isHost && ride && (ride.status === "planned" || ride.status === "active");
+  const canInviteFriends =
+    Boolean(rider) &&
+    ride &&
+    (ride.status === "planned" || ride.status === "active");
   const latestChange = data?.latestChange ?? null;
 
   return (
@@ -118,6 +150,17 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {canInviteFriends ? (
+                <button
+                  type="button"
+                  onClick={() => setIsInvitingFriends(true)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-xs font-bold text-sky-300 transition hover:bg-sky-500/25 sm:px-3"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Invite Friends</span>
+                  <span className="sm:hidden">Invite</span>
+                </button>
+              ) : null}
               {canHostEdit ? (
                 <button
                   type="button"
@@ -326,15 +369,49 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
                 </div>
               </div>
 
-              {/* Fixed Footer Join / Leave Action */}
-              <div className="flex shrink-0 flex-col gap-2.5 border-t border-white/[0.08] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-4">
-                {!canJoinOrLeave ? (
+              {/* Fixed Footer Join / Leave / Host Lifecycle Action */}
+              <div className="flex shrink-0 flex-col gap-2.5 border-t border-white/[0.08] px-4 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-7 sm:py-4">
+                {isHost && (ride.status === "planned" || ride.status === "active") ? (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    <span className="inline-flex items-center gap-1.5 pr-1 text-xs font-semibold text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>You are hosting this trip</span>
+                    </span>
+                    {ride.status === "planned" ? (
+                      <button
+                        type="button"
+                        disabled={isStarting}
+                        onClick={() => void handleStartRide()}
+                        className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-orange-400/50 bg-orange-500/15 px-4 py-2 text-xs font-bold text-orange-200 transition hover:bg-orange-500/25 disabled:opacity-50 sm:w-auto"
+                      >
+                        {isStarting ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                        )}
+                        <span>Start Ride</span>
+                      </button>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      onClick={() => setIsCompletingRide(true)}
+                      className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2 text-xs font-bold text-zinc-950 shadow shadow-emerald-500/20 transition hover:brightness-110 sm:w-auto"
+                    >
+                      <Flag className="h-3.5 w-3.5" />
+                      <span>Complete Ride</span>
+                    </button>
+                  </div>
+                ) : ride.status === "completed" ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>Trip Completed — logged to pack history</span>
+                  </span>
+                ) : !canJoinOrLeave ? (
                   <span className="text-xs text-slate-400">
                     {ride.status === "active"
                       ? "This trip is currently underway — joining is closed."
-                      : ride.status === "cancelled"
-                      ? "This trip was cancelled by the host."
-                      : "This trip has already been completed."}
+                      : "This trip was cancelled by the host."}
                   </span>
                 ) : !rider ? (
                   <Link
@@ -343,13 +420,6 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
                   >
                     Log In with Google to Join Trip
                   </Link>
-                ) : isHost ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                    <span>
-                      You are hosting this trip — alerts fan out to all joined riders
-                    </span>
-                  </span>
                 ) : ride.joinedByMe ? (
                   <button
                     type="button"
@@ -393,6 +463,23 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
           detail={data}
           onClose={() => setIsEditingRide(false)}
           onUpdated={() => setIsEditingRide(false)}
+        />
+      ) : null}
+
+      {isInvitingFriends && ride ? (
+        <InviteFriendsModal
+          rideId={ride.id}
+          rideTitle={ride.title}
+          alreadyJoinedRiderIds={alreadyJoinedIds}
+          onClose={() => setIsInvitingFriends(false)}
+        />
+      ) : null}
+
+      {isCompletingRide && ride ? (
+        <CompleteRideModal
+          ride={ride}
+          onClose={() => setIsCompletingRide(false)}
+          onCompleted={() => setIsCompletingRide(false)}
         />
       ) : null}
     </ModalPortal>

@@ -119,12 +119,34 @@ export function RideCard({
             </span>
           </div>
 
-          {matchedCount > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-              <Sparkles className="h-3 w-3" />
-              {matchedCount} DNA match{matchedCount === 1 ? "" : "es"}
-            </span>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {ride.hostedByFriend ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">
+                <Users className="h-3 w-3" />
+                Friend Host
+              </span>
+            ) : null}
+            {(ride.joinedFriendCount ?? 0) > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-sky-200">
+                <Users className="h-3 w-3" />
+                {ride.joinedFriendUsernames && ride.joinedFriendUsernames[0]
+                  ? (ride.joinedFriendCount ?? 0) > 1
+                    ? `@${ride.joinedFriendUsernames[0]} +${
+                        (ride.joinedFriendCount ?? 1) - 1
+                      } friend${(ride.joinedFriendCount ?? 1) - 1 === 1 ? "" : "s"}`
+                    : `@${ride.joinedFriendUsernames[0]} going`
+                  : `${ride.joinedFriendCount} friend${
+                      ride.joinedFriendCount === 1 ? "" : "s"
+                    } going`}
+              </span>
+            ) : null}
+            {matchedCount > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                <Sparkles className="h-3 w-3" />
+                {matchedCount} DNA match{matchedCount === 1 ? "" : "es"}
+              </span>
+            ) : null}
+          </div>
         </div>
 
         {/* Title & Distance Telemetry */}

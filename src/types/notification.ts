@@ -1,7 +1,14 @@
 export type NotificationType =
   | "TRIP_UPDATED"
   | "TRIP_CANCELLED"
-  | "CALLBACK_REQUESTED";
+  | "CALLBACK_REQUESTED"
+  | "RIDER_JOINED"
+  | "RIDER_LEFT"
+  | "FRIEND_REQUEST_RECEIVED"
+  | "FRIEND_REQUEST_ACCEPTED"
+  | "TRIP_INVITE"
+  | "TRIP_STARTED"
+  | "TRIP_COMPLETED";
 
 export type NotificationAgreementStatus =
   | "NONE"
@@ -46,8 +53,8 @@ export interface RideChangeSummary {
 export interface NotificationItem {
   id: number;
   recipientRiderId: number;
-  rideId: number;
-  rideTitle: string;
+  rideId: number | null;
+  rideTitle: string | null;
   changeEventId: number | null;
   type: NotificationType | string;
   actorRiderId: number;

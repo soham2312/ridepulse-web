@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
 import { useGetRidesQuery } from "@/api/rides.api";
 import { useGetRiderProfileByIdQuery } from "@/api/riders.api";
+import { FriendActionButton } from "@/components/friends/FriendActionButton";
 import { AvatarLightboxModal } from "@/components/profile/AvatarLightboxModal";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { useAuthSession } from "@/hooks/useAuthSession";
@@ -130,6 +131,15 @@ export function RiderProfileModal({
                   <div className="font-mono text-xs text-emerald-300">
                     @{participant.username}
                   </div>
+                  {isLoggedIn ? (
+                    <div className="pt-1">
+                      <FriendActionButton
+                        targetRiderId={participant.riderId}
+                        targetUsername={participant.username}
+                        compact
+                      />
+                    </div>
+                  ) : null}
                 </div>
               </div>
 

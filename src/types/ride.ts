@@ -23,6 +23,9 @@ export interface RideSummary {
   status: RideStatus | string;
   startTime: string;
   tags: string[];
+  hostedByFriend?: boolean;
+  joinedFriendCount?: number;
+  joinedFriendUsernames?: string[];
 }
 
 export interface RideParticipant {
@@ -93,4 +96,12 @@ export interface UpdateRidePayload {
 export interface ListRidesParams {
   status?: TripFilterTab;
   optionCode?: string;
+  friendsOnly?: boolean;
+  sort?: "recommended" | "default";
+}
+
+export interface CompleteRidePayload {
+  rideId: number;
+  actualDistanceKm?: number | null;
+  completionNote?: string | null;
 }

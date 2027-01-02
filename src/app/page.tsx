@@ -34,6 +34,8 @@ export default function HomePage() {
   const [onlyMatchingRiderDna, setOnlyMatchingRiderDna] =
     useState<boolean>(false);
   const [onlyMyTrips, setOnlyMyTrips] = useState<boolean>(false);
+  const [onlyFriendsTrips, setOnlyFriendsTrips] = useState<boolean>(false);
+  const [recommendedSort, setRecommendedSort] = useState<boolean>(false);
   const [isPostModalOpen, setIsPostModalOpen] = useState<boolean>(false);
   const [detailRideId, setDetailRideId] = useState<number | null>(null);
 
@@ -70,7 +72,7 @@ export default function HomePage() {
 
   // Zero-latency client-side filtering across status tabs, Level 2 tags, Ride DNA, and search
   const filteredRides = useMemo(() => {
-    return allRides.filter((ride) => {
+    const matches = allRides.filter((ride) => {
       if (activeTab !== "all" && ride.status !== activeTab) {
         return false;
       }
@@ -91,6 +93,13 @@ export default function HomePage() {
       ) {
         return false;
       }
+      if (
+        onlyFriendsTrips &&
+        rider &&
+        !(ride.hostedByFriend || (ride.joinedFriendCount ?? 0) > 0)
+      ) {
+        return false;
+      }
       if (deferredSearch) {
         const haystack = [
           ride.title,
@@ -107,12 +116,38 @@ export default function HomePage() {
       }
       return true;
     });
+
+    if (!recommendedSort) {
+      return matches;
+    }
+
+    const statusTier = (s: string) =>
+      s === "active" ? 1 : s === "planned" ? 2 : 3;
+    const scoreRide = (r: (typeof allRides)[number]) => {
+      const friendHostBoost = r.hostedByFriend ? 50 : 0;
+      const friendJoinBoost = (r.joinedFriendCount ?? 0) * 25;
+      const dnaBoost =
+        riderOptionCodes.size > 0
+          ? r.tags.filter((t) => riderOptionCodes.has(t)).length * 10
+          : 0;
+      return friendHostBoost + friendJoinBoost + dnaBoost;
+    };
+
+    return [...matches].sort((a, b) => {
+      const tierDiff = statusTier(a.status) - statusTier(b.status);
+      if (tierDiff !== 0) return tierDiff;
+      const scoreDiff = scoreRide(b) - scoreRide(a);
+      if (scoreDiff !== 0) return scoreDiff;
+      return 0;
+    });
   }, [
     allRides,
     activeTab,
     selectedOptionCode,
     onlyMatchingRiderDna,
     onlyMyTrips,
+    onlyFriendsTrips,
+    recommendedSort,
     rider,
     riderOptionCodes,
     deferredSearch,
@@ -123,6 +158,8 @@ export default function HomePage() {
     setSearchQuery("");
     setOnlyMatchingRiderDna(false);
     setOnlyMyTrips(false);
+    setOnlyFriendsTrips(false);
+    setRecommendedSort(false);
   };
 
   return (
@@ -169,12 +206,16 @@ export default function HomePage() {
           selectedOptionCode={selectedOptionCode}
           onlyMatchingRiderDna={onlyMatchingRiderDna}
           onlyMyTrips={onlyMyTrips}
+          onlyFriendsTrips={onlyFriendsTrips}
+          recommendedSort={recommendedSort}
           hasRiderDna={riderOptionCodes.size > 0}
           isLoggedIn={Boolean(rider)}
           onSearchChange={setSearchQuery}
           onSelectOptionCode={setSelectedOptionCode}
           onToggleMatchRiderDna={() => setOnlyMatchingRiderDna((prev) => !prev)}
           onToggleMyTrips={() => setOnlyMyTrips((prev) => !prev)}
+          onToggleFriendsTrips={() => setOnlyFriendsTrips((prev) => !prev)}
+          onToggleRecommendedSort={() => setRecommendedSort((prev) => !prev)}
           onResetFilters={resetFilters}
         />
       </div>

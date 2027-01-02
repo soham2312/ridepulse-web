@@ -60,7 +60,9 @@ export function NotificationDrawerModal({
       void markRead(item.id);
     }
     dispatch(closeNotificationsDrawer());
-    onOpenRide(item.rideId);
+    if (item.rideId !== null) {
+      onOpenRide(item.rideId);
+    }
   };
 
   const filterTabs: Array<{

@@ -1,6 +1,7 @@
 import { baseApi } from "@/api/client";
 import { ridersApi } from "@/api/riders.api";
 import type {
+  CompleteRidePayload,
   CreateRidePayload,
   ListRidesParams,
   RideDetailResponse,
@@ -17,6 +18,12 @@ export const ridesApi = baseApi.injectEndpoints({
         });
         if (params?.optionCode) {
           searchParams.set("optionCode", params.optionCode);
+        }
+        if (params?.friendsOnly) {
+          searchParams.set("friendsOnly", "true");
+        }
+        if (params?.sort && params.sort !== "default") {
+          searchParams.set("sort", params.sort);
         }
         return `/api/rides?${searchParams.toString()}`;
       },
@@ -147,6 +154,58 @@ export const ridesApi = baseApi.injectEndpoints({
         }
       },
     }),
+    startRide: build.mutation<RideDetailResponse, number>({
+      query: (rideId) => ({
+        url: `/api/rides/${rideId}/start`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Rides", "Notifications"],
+      async onQueryStarted(rideId, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(ridesApi.util.upsertQueryData("getRideDetail", rideId, data));
+          dispatch(
+            ridesApi.util.updateQueryData("getRides", { status: "all" }, (draft) => {
+              const idx = draft.findIndex((r) => r.id === rideId);
+              if (idx !== -1) {
+                draft[idx] = data.ride;
+              }
+            })
+          );
+        } catch {
+          // Error handled by caller
+        }
+      },
+    }),
+    completeRide: build.mutation<RideDetailResponse, CompleteRidePayload>({
+      query: ({ rideId, ...body }) => ({
+        url: `/api/rides/${rideId}/complete`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: [
+        "Rides",
+        "Friends",
+        "FriendSuggestions",
+        "Notifications",
+      ],
+      async onQueryStarted({ rideId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(ridesApi.util.upsertQueryData("getRideDetail", rideId, data));
+          dispatch(
+            ridesApi.util.updateQueryData("getRides", { status: "all" }, (draft) => {
+              const idx = draft.findIndex((r) => r.id === rideId);
+              if (idx !== -1) {
+                draft[idx] = data.ride;
+              }
+            })
+          );
+        } catch {
+          // Error handled by caller
+        }
+      },
+    }),
   }),
   overrideExisting: false,
 });
@@ -158,4 +217,6 @@ export const {
   useUpdateRideMutation,
   useJoinRideMutation,
   useLeaveRideMutation,
+  useStartRideMutation,
+  useCompleteRideMutation,
 } = ridesApi;

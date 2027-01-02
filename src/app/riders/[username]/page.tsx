@@ -21,6 +21,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useGetRidesQuery } from "@/api/rides.api";
 import { useGetRiderProfileByIdQuery } from "@/api/riders.api";
+import { FriendActionButton } from "@/components/friends/FriendActionButton";
 import { TripDetailModal } from "@/components/home/TripDetailModal";
 import { AvatarLightboxModal } from "@/components/profile/AvatarLightboxModal";
 import { RiderProfileEditor } from "@/components/profile/RiderProfileEditor";
@@ -370,6 +371,11 @@ export default function PublicRiderProfileByUsernamePage() {
             <Pencil className="h-3.5 w-3.5" />
             <span>Edit My Profile</span>
           </button>
+        ) : !isOwnProfile ? (
+          <FriendActionButton
+            targetRiderId={profile.id}
+            targetUsername={profile.username}
+          />
         ) : null}
       </div>
 
