@@ -1,7 +1,9 @@
 export type NotificationType =
   | "TRIP_UPDATED"
   | "TRIP_CANCELLED"
-  | "CALLBACK_REQUESTED";
+  | "CALLBACK_REQUESTED"
+  | "RIDER_JOINED"
+  | "RIDER_LEFT";
 
 export type NotificationAgreementStatus =
   | "NONE"

@@ -22,6 +22,31 @@ export interface NotificationCardProps {
   onOpenTrip: (item: NotificationItem) => void;
 }
 
+const DEFAULT_BADGE = {
+  label: "Trip Change",
+  badgeClass: "border-orange-500/40 bg-orange-500/15 text-orange-300",
+} as const;
+
+const BADGE_BY_TYPE: Record<string, { label: string; badgeClass: string }> = {
+  CALLBACK_REQUESTED: {
+    label: "Callback Requested",
+    badgeClass: "border-amber-500/40 bg-amber-500/15 text-amber-300",
+  },
+  TRIP_CANCELLED: {
+    label: "Trip Cancelled",
+    badgeClass: "border-rose-500/40 bg-rose-500/15 text-rose-300",
+  },
+  RIDER_JOINED: {
+    label: "Rider Joined",
+    badgeClass: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
+  },
+  RIDER_LEFT: {
+    label: "Rider Left",
+    badgeClass: "border-slate-500/40 bg-slate-500/15 text-slate-300",
+  },
+  TRIP_UPDATED: DEFAULT_BADGE,
+};
+
 function formatChangeValue(change: FieldChange, raw: string | null): string {
   if (!raw) return "Unset";
   if (change.field === "startTime") {
@@ -114,21 +139,16 @@ export function NotificationCard({ item, onOpenTrip }: NotificationCardProps) {
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${
-                item.type === "CALLBACK_REQUESTED"
-                  ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                  : item.type === "TRIP_CANCELLED"
-                  ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
-                  : "border-orange-500/40 bg-orange-500/15 text-orange-300"
-              }`}
-            >
-              {item.type === "CALLBACK_REQUESTED"
-                ? "Callback Requested"
-                : item.type === "TRIP_CANCELLED"
-                ? "Trip Cancelled"
-                : "Trip Change"}
-            </span>
+            {(() => {
+              const badge = BADGE_BY_TYPE[item.type] ?? DEFAULT_BADGE;
+              return (
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${badge.badgeClass}`}
+                >
+                  {badge.label}
+                </span>
+              );
+            })()}
             <span className="font-mono text-[11px] text-slate-400">
               {new Date(item.createdAt).toLocaleString([], {
                 month: "short",
