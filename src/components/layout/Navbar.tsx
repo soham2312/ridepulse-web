@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useGetPreferencesCatalogQuery } from "@/api/preferences.api";
 import { PostRideModal } from "@/components/home/PostRideModal";
 import { TripDetailModal } from "@/components/home/TripDetailModal";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useAuthSession } from "@/hooks/useAuthSession";
 
 export function Navbar() {
@@ -65,8 +66,10 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* Right Side: Auth Actions or Rider Pill */}
+        {/* Right Side: Theme Toggle + Auth Actions or Rider Pill */}
         <div className="flex items-center gap-2.5">
+          <ThemeToggle />
+
           {isLoadingRider || (pathname === "/auth/callback" && !rider) ? (
             <div className="h-9 w-36 animate-pulse rounded-full bg-white/[0.07]" />
           ) : rider ? (

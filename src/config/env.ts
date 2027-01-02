@@ -41,4 +41,5 @@ export const STORAGE_KEYS = {
   AUTH_TOKEN: "ridepulse:auth_token:v1",
   ONBOARDING_DRAFT: "ridepulse:onboarding_draft:v1",
   GOOGLE_OAUTH_STATE: "ridepulse:google_oauth_state:v1",
+  THEME: "ridepulse:theme:v1",
 } as const;

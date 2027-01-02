@@ -74,4 +74,21 @@ test.describe("Trips Home & Guest Read-Only Experience", () => {
     await page.goto("/onboarding");
     await expect(page).toHaveURL(/\/signup$/);
   });
+
+  test("defaults to dark mode and toggles cleanly between light and dark mode with persistence", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await page.getByRole("button", { name: "Switch to light mode" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    // Reload preserves light mode without reverting
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    await page.getByRole("button", { name: "Switch to dark mode" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  });
 });
