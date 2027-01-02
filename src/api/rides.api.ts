@@ -27,7 +27,10 @@ export const ridesApi = baseApi.injectEndpoints({
         }
         return `/api/rides?${searchParams.toString()}`;
       },
-      providesTags: ["Rides"],
+      providesTags: (result) =>
+        result
+          ? ["Rides", ...result.map((r) => ({ type: "Rides" as const, id: r.id }))]
+          : ["Rides"],
     }),
     getRideDetail: build.query<RideDetailResponse, number>({
       query: (rideId) => `/api/rides/${rideId}`,
@@ -39,6 +42,7 @@ export const ridesApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
+      invalidatesTags: ["Rides", "Rider"],
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
@@ -109,6 +113,11 @@ export const ridesApi = baseApi.injectEndpoints({
         url: `/api/rides/${rideId}/join`,
         method: "POST",
       }),
+      invalidatesTags: (_res, _err, rideId) => [
+        "Rides",
+        { type: "Rides", id: rideId },
+        "Rider",
+      ],
       async onQueryStarted(rideId, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
@@ -134,6 +143,11 @@ export const ridesApi = baseApi.injectEndpoints({
         url: `/api/rides/${rideId}/join`,
         method: "DELETE",
       }),
+      invalidatesTags: (_res, _err, rideId) => [
+        "Rides",
+        { type: "Rides", id: rideId },
+        "Rider",
+      ],
       async onQueryStarted(rideId, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
