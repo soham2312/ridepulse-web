@@ -14,11 +14,10 @@ export const ridersApi = baseApi.injectEndpoints({
       query: () => "/api/riders/me",
       providesTags: ["Rider"],
     }),
-    getPublicRiderProfile: build.query<PublicRiderProfile, string>({
-      query: (username) =>
-        `/api/riders/public/${encodeURIComponent(username.trim())}`,
-      providesTags: (_res, _err, username) => [
-        { type: "Rider", id: username.trim().toLowerCase() },
+    getRiderProfileById: build.query<PublicRiderProfile, number>({
+      query: (riderId) => `/api/riders/${riderId}`,
+      providesTags: (_res, _err, riderId) => [
+        { type: "Rider", id: riderId },
         "Rides",
       ],
     }),
@@ -83,7 +82,7 @@ export const ridersApi = baseApi.injectEndpoints({
 
 export const {
   useGetCurrentRiderQuery,
-  useGetPublicRiderProfileQuery,
+  useGetRiderProfileByIdQuery,
   useLazyCheckUsernameAvailabilityQuery,
   useUpdateCurrentRiderMutation,
   useReplaceCurrentRiderPreferencesMutation,

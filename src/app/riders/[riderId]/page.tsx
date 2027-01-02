@@ -8,6 +8,7 @@ import {
   Compass,
   Flame,
   Gauge,
+  LogIn,
   MapPin,
   Pencil,
   Route,
@@ -19,7 +20,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useGetRidesQuery } from "@/api/rides.api";
-import { useGetPublicRiderProfileQuery } from "@/api/riders.api";
+import { useGetRiderProfileByIdQuery } from "@/api/riders.api";
 import { TripDetailModal } from "@/components/home/TripDetailModal";
 import { AvatarLightboxModal } from "@/components/profile/AvatarLightboxModal";
 import { useAuthSession } from "@/hooks/useAuthSession";
@@ -41,11 +42,14 @@ const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   },
 };
 
-export default function PublicRiderProfilePage() {
-  const params = useParams<{ username: string }>();
-  const rawUsername = decodeURIComponent(params?.username ?? "").trim();
+export default function PublicRiderProfileByIdPage() {
+  const params = useParams<{ riderId: string }>();
+  const parsedId = Number(params?.riderId ?? "");
+  const isValidId = Number.isInteger(parsedId) && parsedId > 0;
 
   const { rider: currentRider, isHydrated } = useAuthSession();
+  const isLoggedIn = Boolean(currentRider);
+
   const [isAvatarEnlarged, setIsAvatarEnlarged] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<TripFilterTab>("all");
   const [detailRideId, setDetailRideId] = useState<number | null>(null);
@@ -54,27 +58,27 @@ export default function PublicRiderProfilePage() {
     data: apiProfile,
     isLoading: isLoadingProfile,
     isError: isProfileError,
-  } = useGetPublicRiderProfileQuery(rawUsername, {
-    skip: !rawUsername,
+  } = useGetRiderProfileByIdQuery(parsedId, {
+    skip: !isHydrated || !isValidId,
   });
 
-  // Fallback data source if backend public endpoint is still rolling out or cold-starting
+  // Fallback data source if backend endpoint is still rolling out
   const { data: allRides = [], isLoading: isLoadingFallbackRides } =
     useGetRidesQuery(
       { status: "all" },
-      { skip: !isHydrated || Boolean(apiProfile) }
+      { skip: !isHydrated || !isValidId || Boolean(apiProfile) }
     );
 
   const profile: PublicRiderProfile | null = useMemo(() => {
+    if (!isValidId) return null;
     if (apiProfile) return apiProfile;
 
-    if (
-      currentRider &&
-      currentRider.username.toLowerCase() === rawUsername.toLowerCase()
-    ) {
-      const ownRides = allRides.filter(
-        (r) => r.joinedByMe || r.creatorId === currentRider.id
-      );
+    if (currentRider && currentRider.id === parsedId) {
+      const ownRides = isLoggedIn
+        ? allRides.filter(
+            (r) => r.joinedByMe || r.creatorId === currentRider.id
+          )
+        : [];
       return {
         id: currentRider.id,
         username: currentRider.username,
@@ -82,14 +86,12 @@ export default function PublicRiderProfilePage() {
         avatarUrl: currentRider.avatarUrl,
         bikeModel: currentRider.bikeModel,
         createdAt: currentRider.createdAt ?? null,
-        preferences: currentRider.preferences,
+        preferences: isLoggedIn ? currentRider.preferences : [],
         rides: ownRides,
       };
     }
 
-    const hostedFromFeed = allRides.filter(
-      (r) => r.hostUsername.toLowerCase() === rawUsername.toLowerCase()
-    );
+    const hostedFromFeed = allRides.filter((r) => r.creatorId === parsedId);
     if (hostedFromFeed.length > 0) {
       const first = hostedFromFeed[0]!;
       return {
@@ -100,14 +102,15 @@ export default function PublicRiderProfilePage() {
         bikeModel: null,
         createdAt: null,
         preferences: [],
-        rides: hostedFromFeed,
+        rides: isLoggedIn ? hostedFromFeed : [],
       };
     }
 
     return null;
-  }, [apiProfile, currentRider, allRides, rawUsername]);
+  }, [isValidId, apiProfile, currentRider, parsedId, isLoggedIn, allRides]);
 
   const groupedPreferences = useMemo(() => {
+    if (!isLoggedIn) return [];
     const map = new Map<string, { categoryName: string; items: string[] }>();
     for (const pref of profile?.preferences ?? []) {
       const group = map.get(pref.categoryCode) ?? {
@@ -118,10 +121,10 @@ export default function PublicRiderProfilePage() {
       map.set(pref.categoryCode, group);
     }
     return Array.from(map.entries());
-  }, [profile?.preferences]);
+  }, [profile?.preferences, isLoggedIn]);
 
   const stats = useMemo(() => {
-    const rides = profile?.rides ?? [];
+    const rides = isLoggedIn ? (profile?.rides ?? []) : [];
     let hosted = 0;
     let ongoing = 0;
     let upcoming = 0;
@@ -144,26 +147,25 @@ export default function PublicRiderProfilePage() {
       completed,
       totalKm,
     };
-  }, [profile]);
+  }, [profile, isLoggedIn]);
 
   const visibleRides = useMemo(() => {
+    if (!isLoggedIn) return [];
     const rides = profile?.rides ?? [];
     if (activeTab === "all") return rides;
     return rides.filter((r) => r.status === activeTab);
-  }, [profile?.rides, activeTab]);
+  }, [profile?.rides, activeTab, isLoggedIn]);
 
   const isLoading =
-    isLoadingProfile || (isProfileError && isLoadingFallbackRides);
+    !isHydrated ||
+    isLoadingProfile ||
+    (isProfileError && isLoadingFallbackRides);
 
   if (isLoading) {
     return (
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-9 sm:px-6">
         <div className="h-4 w-36 animate-pulse rounded bg-white/[0.07]" />
         <div className="h-48 animate-pulse rounded-3xl border border-white/[0.08] bg-[#0f1118]" />
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="h-44 animate-pulse rounded-3xl border border-white/[0.06] bg-[#0f1118]" />
-          <div className="h-44 animate-pulse rounded-3xl border border-white/[0.06] bg-[#0f1118]" />
-        </div>
       </main>
     );
   }
@@ -174,11 +176,10 @@ export default function PublicRiderProfilePage() {
         <div className="flex flex-col items-center rounded-3xl border border-white/[0.08] bg-[#0f1118] px-6 py-14 text-center shadow-2xl">
           <Compass className="h-11 w-11 text-orange-400/80" />
           <h1 className="mt-4 font-display text-2xl font-bold text-white">
-            Rider @{rawUsername} not found
+            Rider not found
           </h1>
           <p className="mt-1.5 max-w-md text-sm text-slate-400">
-            This handle may have changed or hasn&apos;t completed RidePulse
-            onboarding yet.
+            We couldn&apos;t find a rider matching ID #{params?.riderId}.
           </p>
           <Link
             href="/"
@@ -192,13 +193,103 @@ export default function PublicRiderProfilePage() {
     );
   }
 
-  const isOwnProfile = Boolean(
-    currentRider &&
-      currentRider.username.toLowerCase() === profile.username.toLowerCase()
-  );
+  const isOwnProfile = Boolean(currentRider && currentRider.id === profile.id);
   const displayTitle = profile.displayName || `@${profile.username}`;
   const initials = displayTitle.replace(/^@/, "").slice(0, 2).toUpperCase();
 
+  // Logged-Out Guest View: Minimal profile summary only (no rides or Ride DNA)
+  if (!isLoggedIn) {
+    return (
+      <main className="mx-auto max-w-xl space-y-6 px-4 py-12 sm:px-6">
+        <div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 transition hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to Explore Trips</span>
+          </Link>
+        </div>
+
+        <section className="space-y-5 rounded-3xl border border-white/[0.12] bg-[#0f1118] p-7 shadow-2xl">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setIsAvatarEnlarged(true)}
+              title="Click to enlarge avatar"
+              className="group relative shrink-0 rounded-full focus:outline-none"
+            >
+              {profile.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.avatarUrl}
+                  alt={displayTitle}
+                  className="h-20 w-20 rounded-full border-2 border-orange-400/65 object-cover shadow-xl transition group-hover:brightness-90"
+                />
+              ) : (
+                <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-orange-400/50 bg-orange-500/15 font-display text-2xl font-bold text-orange-300">
+                  {initials}
+                </div>
+              )}
+              <span className="absolute right-0 bottom-0 flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-[#090b10] text-slate-200 opacity-0 transition group-hover:opacity-100">
+                <ZoomIn className="h-3.5 w-3.5" />
+              </span>
+            </button>
+
+            <div className="min-w-0 space-y-1">
+              <h1 className="truncate font-display text-2xl font-bold text-white">
+                {displayTitle}
+              </h1>
+              <div className="font-mono text-sm text-emerald-300">
+                @{profile.username}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 rounded-2xl border border-white/[0.07] bg-[#090b10] p-4 text-sm text-slate-300">
+            <div className="flex items-center gap-2.5">
+              <Bike className="h-4 w-4 shrink-0 text-orange-400" />
+              <span>{profile.bikeModel || "Motorcycle not listed"}</span>
+            </div>
+            {profile.createdAt ? (
+              <div className="flex items-center gap-2.5 text-slate-400">
+                <Calendar className="h-4 w-4 shrink-0 text-slate-500" />
+                <span>
+                  Member since{" "}
+                  {new Date(profile.createdAt).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-500/20 bg-orange-500/[0.06] px-4 py-3 text-xs text-slate-300">
+            <span>Sign in to view @{profile.username}&apos;s rides &amp; Ride DNA.</span>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-1.5 font-bold text-zinc-950 transition hover:bg-orange-400"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>Log In</span>
+            </Link>
+          </div>
+        </section>
+
+        <AvatarLightboxModal
+          isOpen={isAvatarEnlarged}
+          avatarUrl={profile.avatarUrl}
+          displayName={displayTitle}
+          username={profile.username}
+          onClose={() => setIsAvatarEnlarged(false)}
+        />
+      </main>
+    );
+  }
+
+  // Logged-In Full Profile View
   return (
     <main className="mx-auto max-w-6xl space-y-7 px-4 py-8 sm:px-6 sm:py-10">
       <div className="flex items-center justify-between">

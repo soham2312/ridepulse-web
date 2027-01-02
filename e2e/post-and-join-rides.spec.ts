@@ -64,9 +64,10 @@ test.describe("Cut 2: Post a Trip, View Stops & Roster, Join & Leave", () => {
     ).toBeVisible();
   });
 
-  test("clicking a rider in Pack Roster opens their full-window /riders/[username] profile page", async ({
+  test("Pack Roster links open minimal modal for guests, full rides modal for logged-in riders, and /riders/[riderId] on direct tab open", async ({
     page,
   }) => {
+    // 1. Logged-out guest: left-click opens minimal modal (no rides list), link has href="/riders/99" for right-click -> new tab
     await page.goto("/");
     const coastCard = page
       .locator("article")
@@ -75,9 +76,40 @@ test.describe("Cut 2: Post a Trip, View Stops & Roster, Join & Leave", () => {
 
     const detailDialog = page.getByRole("dialog", { name: "Trip details" });
     await expect(detailDialog).toBeVisible();
-    await detailDialog.getByRole("button", { name: /@t2w_archive/ }).click();
 
-    await expect(page).toHaveURL(/\/riders\/t2w_archive$/);
+    const rosterLink = detailDialog.getByRole("link", { name: /@t2w_archive/ });
+    await expect(rosterLink).toHaveAttribute("href", "/riders/99");
+    await rosterLink.click();
+
+    const riderModal = page.getByRole("dialog", { name: "T2W Archive profile" });
+    await expect(riderModal).toBeVisible();
+    await expect(riderModal.getByText("Community Archive")).toBeVisible();
+    await expect(riderModal.getByText(/Rides \(/)).toHaveCount(0);
+    await riderModal.getByRole("button", { name: "Close rider profile" }).click();
+
+    // 2. Logged-in rider: modal shows Rides (...) list, and opening /riders/99 directly renders full profile
+    await page.goto(
+      "/auth/callback#access_token=ya29.existing_rider&token_type=Bearer&state=login:e2e"
+    );
+    await expect(page).toHaveURL(/\/$/);
+
+    await page
+      .locator("article")
+      .filter({ hasText: "#039 Ride to Coast — Palolem & Goa" })
+      .getByRole("button", { name: "View & Join" })
+      .click();
+
+    await page
+      .getByRole("dialog", { name: "Trip details" })
+      .getByRole("link", { name: /@t2w_archive/ })
+      .click();
+
+    const authedModal = page.getByRole("dialog", { name: "T2W Archive profile" });
+    await expect(authedModal).toBeVisible();
+    await expect(authedModal.getByText("Rides (3)")).toBeVisible();
+
+    // Simulating opening /riders/99 in another tab renders the full-window profile
+    await page.goto("/riders/99");
     await expect(
       page.getByRole("heading", { name: "T2W Archive" })
     ).toBeVisible();

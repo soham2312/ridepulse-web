@@ -11,15 +11,17 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useState, type MouseEvent } from "react";
 import { extractApiErrorMessage } from "@/api/client";
 import {
   useGetRideDetailQuery,
   useJoinRideMutation,
   useLeaveRideMutation,
 } from "@/api/rides.api";
+import { RiderProfileModal } from "@/components/home/RiderProfileModal";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
+import type { RideParticipant } from "@/types/ride";
 
 export interface TripDetailModalProps {
   rideId: number;
@@ -37,8 +39,9 @@ const STOP_BADGE: Record<string, string> = {
 export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
   useBodyScrollLock(true);
 
-  const router = useRouter();
   const { rider, notify } = useAuthSession();
+  const [selectedParticipant, setSelectedParticipant] =
+    useState<RideParticipant | null>(null);
   const { data, isLoading, isError } = useGetRideDetailQuery(rideId);
   const [joinRide, { isLoading: isJoining }] = useJoinRideMutation();
   const [leaveRide, { isLoading: isLeaving }] = useLeaveRideMutation();
@@ -198,7 +201,7 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
                 )}
               </div>
 
-              {/* Joined Riders Roster -> Opens Full-Window Rider Profile Route */}
+              {/* Joined Riders Roster -> Left-click opens modal; Right-click / Cmd+click opens /riders/[riderId] in new tab */}
               <div className="space-y-3">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-white">
                   <Users className="h-4 w-4 text-emerald-400" />
@@ -207,24 +210,28 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
 
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   {data.participants.map((p) => {
-                    const isSelf = Boolean(
-                      rider &&
-                        (rider.id === p.riderId ||
-                          rider.username.toLowerCase() ===
-                            p.username.toLowerCase())
-                    );
-                    const targetHref = isSelf
-                      ? "/profile"
-                      : `/riders/${encodeURIComponent(p.username)}`;
+                    const handleParticipantClick = (
+                      e: MouseEvent<HTMLAnchorElement>
+                    ) => {
+                      // Preserve right-click, middle-click, and Cmd/Ctrl/Shift/Alt+Click to open full profile in a new tab
+                      if (
+                        e.metaKey ||
+                        e.ctrlKey ||
+                        e.shiftKey ||
+                        e.altKey ||
+                        e.button !== 0
+                      ) {
+                        return;
+                      }
+                      e.preventDefault();
+                      setSelectedParticipant(p);
+                    };
 
                     return (
-                      <button
+                      <Link
                         key={p.riderId}
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          router.push(targetHref);
-                        }}
+                        href={`/riders/${p.riderId}`}
+                        onClick={handleParticipantClick}
                         className="group flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#0a0c12] p-3 text-left transition hover:border-orange-400/50 hover:bg-[#121622]"
                       >
                         {p.avatarUrl ? (
@@ -260,7 +267,7 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
                         </div>
 
                         <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-500 transition group-hover:text-orange-300" />
-                      </button>
+                      </Link>
                     );
                   })}
                 </div>
@@ -318,6 +325,11 @@ export function TripDetailModal({ rideId, onClose }: TripDetailModalProps) {
           </>
         )}
       </div>
+
+      <RiderProfileModal
+        participant={selectedParticipant}
+        onClose={() => setSelectedParticipant(null)}
+      />
     </div>
   );
 }

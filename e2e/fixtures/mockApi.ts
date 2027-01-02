@@ -573,12 +573,10 @@ export async function installMockRidePulseApi(page: Page) {
       });
     }
 
-    const publicRiderMatch = path.match(/^\/api\/riders\/public\/([^/]+)$/);
-    if (publicRiderMatch && method === "GET") {
-      const targetHandle = decodeURIComponent(publicRiderMatch[1] ?? "").trim();
-      const foundRider = riders.find(
-        (r) => r.username.toLowerCase() === targetHandle.toLowerCase()
-      );
+    const riderByIdMatch = path.match(/^\/api\/riders\/(\d+)$/);
+    if (riderByIdMatch && method === "GET") {
+      const targetId = Number(riderByIdMatch[1]);
+      const foundRider = riders.find((r) => r.id === targetId);
       if (!foundRider) {
         return route.fulfill({
           status: 404,
@@ -587,13 +585,29 @@ export async function installMockRidePulseApi(page: Page) {
         });
       }
       const baseProfile = buildProfileResponse(foundRider);
+      if (!caller) {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            id: baseProfile.id,
+            username: baseProfile.username,
+            displayName: baseProfile.displayName,
+            avatarUrl: baseProfile.avatarUrl,
+            bikeModel: baseProfile.bikeModel,
+            createdAt: baseProfile.createdAt,
+            preferences: [],
+            rides: [],
+          }),
+        });
+      }
       const riderRides = rides
         .filter(
           (r) =>
             r.creatorId === foundRider.id ||
             r.participantIds.includes(foundRider.id)
         )
-        .map((r) => buildRideSummary(r, caller?.id ?? null));
+        .map((r) => buildRideSummary(r, caller.id));
       return route.fulfill({
         status: 200,
         contentType: "application/json",
