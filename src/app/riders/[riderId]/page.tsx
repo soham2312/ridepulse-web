@@ -23,6 +23,7 @@ import { useGetRidesQuery } from "@/api/rides.api";
 import { useGetRiderProfileByIdQuery } from "@/api/riders.api";
 import { TripDetailModal } from "@/components/home/TripDetailModal";
 import { AvatarLightboxModal } from "@/components/profile/AvatarLightboxModal";
+import { RiderProfileEditor } from "@/components/profile/RiderProfileEditor";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import type { PublicRiderProfile } from "@/types/rider";
 import type { TripFilterTab } from "@/types/ride";
@@ -51,6 +52,8 @@ export default function PublicRiderProfileByIdPage() {
   const isLoggedIn = Boolean(currentRider);
 
   const [isAvatarEnlarged, setIsAvatarEnlarged] = useState<boolean>(false);
+  const [isEditingOwnProfile, setIsEditingOwnProfile] =
+    useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<TripFilterTab>("all");
   const [detailRideId, setDetailRideId] = useState<number | null>(null);
 
@@ -301,22 +304,34 @@ export default function PublicRiderProfileByIdPage() {
           <span>Back to Explore Trips</span>
         </Link>
 
-        {isOwnProfile ? (
-          <Link
-            href="/profile"
+        {isOwnProfile && !isEditingOwnProfile ? (
+          <button
+            type="button"
+            onClick={() => setIsEditingOwnProfile(true)}
             className="inline-flex items-center gap-1.5 rounded-2xl border border-orange-400/40 bg-orange-500/10 px-3.5 py-1.5 text-xs font-semibold text-orange-200 transition hover:border-orange-400 hover:bg-orange-500/20"
           >
             <Pencil className="h-3.5 w-3.5" />
             <span>Edit My Profile</span>
-          </Link>
+          </button>
         ) : null}
       </div>
 
-      {/* Hero Rider Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-gradient-to-br from-[#151a2a] via-[#0f121b] to-[#090b10] p-6 shadow-2xl sm:p-8">
+      {/* Hero Rider Banner (View & Direct In-Place Editing via RiderProfileEditor) */}
+      <section
+        className={`relative overflow-hidden rounded-3xl border bg-gradient-to-br from-[#151a2a] via-[#0f121b] to-[#090b10] p-6 shadow-2xl sm:p-8 ${
+          isEditingOwnProfile ? "border-orange-500/35" : "border-white/[0.09]"
+        }`}
+      >
         <div className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-orange-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
 
+        {isOwnProfile && isEditingOwnProfile && currentRider ? (
+          <RiderProfileEditor
+            rider={currentRider}
+            onCancel={() => setIsEditingOwnProfile(false)}
+            onSaved={() => setIsEditingOwnProfile(false)}
+          />
+        ) : (
         <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-center">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <button
@@ -421,6 +436,7 @@ export default function PublicRiderProfileByIdPage() {
             </div>
           </div>
         </div>
+        )}
       </section>
 
       {/* Riding Style / Ride DNA */}

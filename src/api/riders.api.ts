@@ -31,6 +31,10 @@ export const ridersApi = baseApi.injectEndpoints({
         method: "PUT",
         body,
       }),
+      invalidatesTags: (res) =>
+        res
+          ? [{ type: "Rider", id: res.id }, "Rider", "Rides"]
+          : ["Rider", "Rides"],
       async onQueryStarted(patch, { dispatch, queryFulfilled }) {
         // Optimistic UI update for zero-latency profile & avatar edits
         const patchResult = dispatch(
@@ -45,6 +49,18 @@ export const ridersApi = baseApi.injectEndpoints({
           const { data } = await queryFulfilled;
           dispatch(
             ridersApi.util.upsertQueryData("getCurrentRider", undefined, data)
+          );
+          dispatch(
+            ridersApi.util.updateQueryData(
+              "getRiderProfileById",
+              data.id,
+              (draft) => {
+                draft.username = data.username;
+                draft.displayName = data.displayName;
+                draft.avatarUrl = data.avatarUrl;
+                draft.bikeModel = data.bikeModel;
+              }
+            )
           );
         } catch {
           patchResult.undo();
