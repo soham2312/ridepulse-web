@@ -15,6 +15,7 @@ import {
   Sparkles,
   X,
   XCircle,
+  ZoomIn,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,6 +30,7 @@ import {
   useReplaceCurrentRiderPreferencesMutation,
   useUpdateCurrentRiderMutation,
 } from "@/api/riders.api";
+import { AvatarLightboxModal } from "@/components/profile/AvatarLightboxModal";
 import { AvatarPicker } from "@/components/profile/AvatarPicker";
 import { POPULAR_MOTORCYCLES } from "@/config/avatars";
 import { useAuthSession } from "@/hooks/useAuthSession";
@@ -52,6 +54,7 @@ export default function ProfilePage() {
 
   const [isEditingProfile, setIsEditingProfile] = useState<boolean>(false);
   const [isEditingStyle, setIsEditingStyle] = useState<boolean>(false);
+  const [isAvatarEnlarged, setIsAvatarEnlarged] = useState<boolean>(false);
 
   const [username, setUsername] = useState<string>("");
   const [displayName, setDisplayName] = useState<string>("");
@@ -221,18 +224,28 @@ export default function ProfilePage() {
         {!isEditingProfile ? (
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4 sm:gap-5">
-              {rider.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={rider.avatarUrl}
-                  alt={rider.displayName ?? rider.username}
-                  className="h-20 w-20 rounded-full border-2 border-orange-400/60 object-cover shadow-xl"
-                />
-              ) : (
-                <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-orange-400/50 bg-orange-500/15 font-display text-2xl font-bold text-orange-300">
-                  {initials}
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => setIsAvatarEnlarged(true)}
+                title="Click to enlarge avatar"
+                className="group relative shrink-0 rounded-full focus:outline-none"
+              >
+                {rider.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={rider.avatarUrl}
+                    alt={rider.displayName ?? rider.username}
+                    className="h-20 w-20 rounded-full border-2 border-orange-400/60 object-cover shadow-xl transition group-hover:brightness-90"
+                  />
+                ) : (
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-orange-400/50 bg-orange-500/15 font-display text-2xl font-bold text-orange-300">
+                    {initials}
+                  </div>
+                )}
+                <span className="absolute right-0 bottom-0 flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-[#090b10] text-slate-200 opacity-0 shadow transition group-hover:opacity-100">
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </span>
+              </button>
 
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -689,6 +702,14 @@ export default function ProfilePage() {
           </div>
         )}
       </section>
+
+      <AvatarLightboxModal
+        isOpen={isAvatarEnlarged}
+        avatarUrl={rider.avatarUrl}
+        displayName={rider.displayName || `@${rider.username}`}
+        username={rider.username}
+        onClose={() => setIsAvatarEnlarged(false)}
+      />
     </main>
   );
 }
