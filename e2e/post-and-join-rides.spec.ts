@@ -67,12 +67,12 @@ test.describe("Cut 2: Post a Trip, View Stops & Roster, Join & Leave", () => {
   test("Pack Roster links open minimal modal for guests, full rides modal for logged-in riders, and /riders/[riderId] on direct tab open", async ({
     page,
   }) => {
-    // 1. Logged-out guest: left-click opens minimal modal (no rides list), link has href="/riders/99" for right-click -> new tab
+    // 1. Logged-out guest: clicking anywhere on the card title/body opens TripDetailModal; left-clicking roster opens minimal modal
     await page.goto("/");
     const coastCard = page
       .locator("article")
       .filter({ hasText: "#039 Ride to Coast — Palolem & Goa" });
-    await coastCard.getByRole("button", { name: "View & Join" }).click();
+    await coastCard.getByRole("heading", { name: "#039 Ride to Coast — Palolem & Goa" }).click();
 
     const detailDialog = page.getByRole("dialog", { name: "Trip details" });
     await expect(detailDialog).toBeVisible();

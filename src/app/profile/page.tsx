@@ -30,6 +30,7 @@ import {
   useReplaceCurrentRiderPreferencesMutation,
   useUpdateCurrentRiderMutation,
 } from "@/api/riders.api";
+import { TripDetailModal } from "@/components/home/TripDetailModal";
 import { AvatarLightboxModal } from "@/components/profile/AvatarLightboxModal";
 import { AvatarPicker } from "@/components/profile/AvatarPicker";
 import { POPULAR_MOTORCYCLES } from "@/config/avatars";
@@ -55,6 +56,7 @@ export default function ProfilePage() {
   const [isEditingProfile, setIsEditingProfile] = useState<boolean>(false);
   const [isEditingStyle, setIsEditingStyle] = useState<boolean>(false);
   const [isAvatarEnlarged, setIsAvatarEnlarged] = useState<boolean>(false);
+  const [detailRideId, setDetailRideId] = useState<number | null>(null);
 
   const [username, setUsername] = useState<string>("");
   const [displayName, setDisplayName] = useState<string>("");
@@ -507,38 +509,44 @@ export default function ProfilePage() {
                 ) : (
                   <ul className="space-y-2">
                     {group.rides.map((ride) => (
-                      <li
-                        key={ride.id}
-                        className="rounded-xl border border-white/[0.06] bg-[#11141e] p-3"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="text-xs font-semibold text-white line-clamp-1">
-                            {ride.title}
-                          </span>
-                          <span className="shrink-0 rounded bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
-                            {ride.creatorId === rider.id ? "Host" : "Joined"}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
-                          <MapPin className="h-3 w-3 shrink-0 text-slate-500" />
-                          <span className="truncate">
-                            {ride.routeSummary || "Route TBD"}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
-                          <span>
-                            {new Date(ride.startTime).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </span>
-                          {ride.distanceKm ? (
-                            <span className="font-mono text-slate-400">
-                              {ride.distanceKm} km
+                      <li key={ride.id}>
+                        <button
+                          type="button"
+                          onClick={() => setDetailRideId(ride.id)}
+                          className="w-full cursor-pointer rounded-xl border border-white/[0.06] bg-[#11141e] p-3 text-left transition hover:border-orange-400/40 hover:bg-[#151927]"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="line-clamp-1 text-xs font-semibold text-white">
+                              {ride.title}
                             </span>
-                          ) : null}
-                        </div>
+                            <span className="shrink-0 rounded bg-white/[0.07] px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
+                              {ride.creatorId === rider.id ? "Host" : "Joined"}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
+                            <MapPin className="h-3 w-3 shrink-0 text-slate-500" />
+                            <span className="truncate">
+                              {ride.routeSummary || "Route TBD"}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500">
+                            <span>
+                              {new Date(ride.startTime).toLocaleDateString(
+                                "en-US",
+                                {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                }
+                              )}
+                            </span>
+                            {ride.distanceKm ? (
+                              <span className="font-mono text-slate-400">
+                                {ride.distanceKm} km
+                              </span>
+                            ) : null}
+                          </div>
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -710,6 +718,13 @@ export default function ProfilePage() {
         username={rider.username}
         onClose={() => setIsAvatarEnlarged(false)}
       />
+
+      {detailRideId !== null ? (
+        <TripDetailModal
+          rideId={detailRideId}
+          onClose={() => setDetailRideId(null)}
+        />
+      ) : null}
     </main>
   );
 }

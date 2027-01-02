@@ -526,7 +526,18 @@ export default function PublicRiderProfileByIdPage() {
               return (
                 <article
                   key={ride.id}
-                  className="group flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#090b10] p-5 transition hover:border-white/18 hover:bg-[#0d1018]"
+                  onClick={() => setDetailRideId(ride.id)}
+                  onKeyDown={(e) => {
+                    if (
+                      e.target === e.currentTarget &&
+                      (e.key === "Enter" || e.key === " ")
+                    ) {
+                      e.preventDefault();
+                      setDetailRideId(ride.id);
+                    }
+                  }}
+                  tabIndex={0}
+                  className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#090b10] p-5 transition hover:border-white/18 hover:bg-[#0d1018] focus:outline-none focus-visible:border-orange-400/70"
                 >
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -588,7 +599,10 @@ export default function PublicRiderProfileByIdPage() {
 
                     <button
                       type="button"
-                      onClick={() => setDetailRideId(ride.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDetailRideId(ride.id);
+                      }}
                       className="rounded-xl border border-white/12 bg-white/[0.05] px-3 py-1 text-[11px] font-semibold text-white transition hover:border-orange-400/50 hover:bg-white/[0.1]"
                     >
                       {ride.status === "planned" && !ride.joinedByMe
