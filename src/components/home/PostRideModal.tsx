@@ -37,6 +37,7 @@ export function PostRideModal({
   const [title, setTitle] = useState<string>("");
   const [routeSummary, setRouteSummary] = useState<string>("");
   const [description, setDescription] = useState<string>("");
+  const [hostPhone, setHostPhone] = useState<string>("");
   const [rideStyle, setRideStyle] = useState<"chill" | "touring" | "spirited">(
     "touring"
   );
@@ -108,6 +109,7 @@ export function PostRideModal({
         startTime: parsedDate.toISOString(),
         optionIds: Array.from(selectedOptionIds),
         stops: cleanedStops,
+        hostPhone: hostPhone.trim() || null,
       }).unwrap();
 
       notify({
@@ -249,13 +251,24 @@ export function PostRideModal({
               </div>
             </div>
 
-            <label className="block space-y-1.5 text-xs font-semibold text-slate-300 sm:col-span-2">
+            <label className="block space-y-1.5 text-xs font-semibold text-slate-300">
               <span>Trip Notes</span>
               <input
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Gear requirements, meetup briefing, or breakfast spot..."
+                className="w-full rounded-xl border border-white/12 bg-[#090b10] px-3.5 py-2 text-sm text-white outline-none focus:border-orange-400"
+              />
+            </label>
+
+            <label className="block space-y-1.5 text-xs font-semibold text-slate-300">
+              <span>Callback Phone (Pack Only)</span>
+              <input
+                type="tel"
+                value={hostPhone}
+                onChange={(e) => setHostPhone(e.target.value)}
+                placeholder="Optional: +91 98765 43210"
                 className="w-full rounded-xl border border-white/12 bg-[#090b10] px-3.5 py-2 text-sm text-white outline-none focus:border-orange-400"
               />
             </label>

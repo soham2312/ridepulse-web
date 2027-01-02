@@ -54,6 +54,35 @@ interface MockRideRecord {
   tags: string[];
   participantIds: number[];
   stops: MockStop[];
+  hostPhone?: string | null;
+}
+
+interface MockNotificationRecord {
+  id: number;
+  recipientRiderId: number;
+  rideId: number;
+  rideTitle: string;
+  changeEventId: number | null;
+  type: "TRIP_UPDATED" | "TRIP_CANCELLED" | "CALLBACK_REQUESTED";
+  actorRiderId: number;
+  actorUsername: string;
+  actorDisplayName: string | null;
+  title: string;
+  message: string;
+  hostNote: string | null;
+  hostPhone: string | null;
+  changes: Array<{
+    field: string;
+    label: string;
+    oldValue: string | null;
+    newValue: string | null;
+  }>;
+  agreementStatus: "NONE" | "PENDING" | "AGREED" | "CALLBACK_REQUESTED";
+  callbackPhone: string | null;
+  callbackNote: string | null;
+  isRead: boolean;
+  createdAt: string;
+  respondedAt: string | null;
 }
 
 export async function installMockRidePulseApi(page: Page) {
@@ -61,6 +90,10 @@ export async function installMockRidePulseApi(page: Page) {
   let nextOptionId = 200;
   let nextRideId = 10;
   let nextStopId = 500;
+  let nextNotificationId = 900;
+  let nextChangeEventId = 50;
+
+  const notifications: MockNotificationRecord[] = [];
 
   const categories: MockCategory[] = [
     {
@@ -277,6 +310,9 @@ export async function installMockRidePulseApi(page: Page) {
   }
 
   function buildRideDetail(ride: MockRideRecord, viewerId: number | null) {
+    const canSeePhone =
+      viewerId !== null &&
+      (ride.creatorId === viewerId || ride.participantIds.includes(viewerId));
     return {
       ride: buildRideSummary(ride, viewerId),
       participants: ride.participantIds
@@ -292,6 +328,8 @@ export async function installMockRidePulseApi(page: Page) {
           joinedAt: r.createdAt,
         })),
       stops: ride.stops,
+      hostPhone: canSeePhone ? (ride.hostPhone ?? null) : null,
+      latestChange: null,
     };
   }
 
@@ -391,6 +429,7 @@ export async function installMockRidePulseApi(page: Page) {
         startTime: string;
         optionIds: number[];
         stops: Array<{ name: string; stopType: string }>;
+        hostPhone?: string | null;
       };
       const tagCodes: string[] = [];
       for (const cat of categories) {
@@ -411,6 +450,7 @@ export async function installMockRidePulseApi(page: Page) {
         startTime: body.startTime,
         tags: tagCodes,
         participantIds: [caller.id],
+        hostPhone: body.hostPhone ?? null,
         stops: body.stops.map((s, idx) => ({
           id: nextStopId++,
           name: s.name,
@@ -437,6 +477,171 @@ export async function installMockRidePulseApi(page: Page) {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify(buildRideDetail(ride, caller?.id ?? null)),
+      });
+    }
+
+    if (rideDetailMatch && method === "PUT") {
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
+      const ride = rides.find((r) => r.id === Number(rideDetailMatch[1]));
+      if (!ride) return route.fulfill({ status: 404, body: "{}" });
+      if (ride.creatorId !== caller.id) {
+        return route.fulfill({ status: 403, body: "{}" });
+      }
+      const body = req.postDataJSON() as {
+        title?: string;
+        description?: string | null;
+        routeSummary?: string;
+        rideStyle?: string;
+        distanceKm?: number | null;
+        maxRiders?: number | null;
+        startTime?: string;
+        status?: string;
+        hostPhone?: string | null;
+        hostNote?: string | null;
+      };
+      const changes: MockNotificationRecord["changes"] = [];
+      if (body.routeSummary && body.routeSummary !== ride.routeSummary) {
+        changes.push({
+          field: "routeSummary",
+          label: "Route",
+          oldValue: ride.routeSummary,
+          newValue: body.routeSummary,
+        });
+        ride.routeSummary = body.routeSummary;
+      }
+      if (body.startTime && body.startTime !== ride.startTime) {
+        changes.push({
+          field: "startTime",
+          label: "Start Time",
+          oldValue: ride.startTime,
+          newValue: body.startTime,
+        });
+        ride.startTime = body.startTime;
+      }
+      if (body.title) ride.title = body.title;
+      if (body.description !== undefined) ride.description = body.description;
+      if (body.rideStyle) ride.rideStyle = body.rideStyle;
+      if (body.distanceKm !== undefined) ride.distanceKm = body.distanceKm;
+      if (body.maxRiders !== undefined) ride.maxRiders = body.maxRiders;
+      if (body.status) ride.status = body.status;
+      if (body.hostPhone !== undefined) ride.hostPhone = body.hostPhone || null;
+
+      if (ride.status !== "completed") {
+        const changeEvtId = nextChangeEventId++;
+        for (const pid of ride.participantIds) {
+          if (pid === caller.id) continue;
+          notifications.unshift({
+            id: nextNotificationId++,
+            recipientRiderId: pid,
+            rideId: ride.id,
+            rideTitle: ride.title,
+            changeEventId: changeEvtId,
+            type: ride.status === "cancelled" ? "TRIP_CANCELLED" : "TRIP_UPDATED",
+            actorRiderId: caller.id,
+            actorUsername: caller.username,
+            actorDisplayName: caller.displayName,
+            title: `Trip Updated: ${ride.title}`,
+            message: `@${caller.username} updated trip details. Please confirm if you agree or request a callback.`,
+            hostNote: body.hostNote ?? null,
+            hostPhone: ride.hostPhone ?? null,
+            changes,
+            agreementStatus: ride.status === "cancelled" ? "NONE" : "PENDING",
+            callbackPhone: null,
+            callbackNote: null,
+            isRead: false,
+            createdAt: new Date().toISOString(),
+            respondedAt: null,
+          });
+        }
+      }
+
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(buildRideDetail(ride, caller.id)),
+      });
+    }
+
+    if (path === "/api/notifications" && method === "GET") {
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
+      const mine = notifications.filter((n) => n.recipientRiderId === caller.id);
+      const unreadCount = mine.filter((n) => !n.isRead).length;
+      const pendingActionCount = mine.filter(
+        (n) => n.agreementStatus === "PENDING"
+      ).length;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          unreadCount,
+          pendingActionCount,
+          notifications: mine,
+        }),
+      });
+    }
+
+    if (path === "/api/notifications/stream" && method === "GET") {
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: `event: connected\ndata: ${JSON.stringify({ riderId: caller.id })}\n\n`,
+      });
+    }
+
+    const notifRespondMatch = path.match(/^\/api\/notifications\/(\d+)\/respond$/);
+    if (notifRespondMatch && method === "POST") {
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
+      const notif = notifications.find(
+        (n) => n.id === Number(notifRespondMatch[1]) && n.recipientRiderId === caller.id
+      );
+      if (!notif) return route.fulfill({ status: 404, body: "{}" });
+      const body = req.postDataJSON() as {
+        action: "AGREE" | "REQUEST_CALLBACK";
+        callbackPhone?: string | null;
+        callbackNote?: string | null;
+      };
+      notif.agreementStatus =
+        body.action === "AGREE" ? "AGREED" : "CALLBACK_REQUESTED";
+      notif.callbackPhone = body.callbackPhone ?? null;
+      notif.callbackNote = body.callbackNote ?? null;
+      notif.isRead = true;
+      notif.respondedAt = new Date().toISOString();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(notif),
+      });
+    }
+
+    const notifReadMatch = path.match(/^\/api\/notifications\/(\d+)\/read$/);
+    if (notifReadMatch && method === "POST") {
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
+      const notif = notifications.find(
+        (n) => n.id === Number(notifReadMatch[1]) && n.recipientRiderId === caller.id
+      );
+      if (!notif) return route.fulfill({ status: 404, body: "{}" });
+      notif.isRead = true;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(notif),
+      });
+    }
+
+    if (path === "/api/notifications/read-all" && method === "POST") {
+      if (!caller) return route.fulfill({ status: 401, body: "{}" });
+      let count = 0;
+      for (const n of notifications) {
+        if (n.recipientRiderId === caller.id && !n.isRead) {
+          n.isRead = true;
+          count++;
+        }
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ markedRead: count }),
       });
     }
 
@@ -481,6 +686,23 @@ export async function installMockRidePulseApi(page: Page) {
             prefill: null,
           }),
         });
+      }
+
+      if (body.accessToken === "ya29.vikram_rider") {
+        const vikram = riders.find((r) => r.username === "vikram_adv");
+        if (vikram) {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              status: "AUTHENTICATED",
+              token: `mock-jwt-rider-${vikram.id}`,
+              rider: buildProfileResponse(vikram),
+              onboardingToken: null,
+              prefill: null,
+            }),
+          });
+        }
       }
 
       if (body.accessToken === "ya29.new_rider") {
